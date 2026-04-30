@@ -23,7 +23,18 @@ export default function Dashboard({ settings, queues }: any) {
                     <h2 className="text-xl font-bold leading-tight text-slate-800">
                         RHU Queue Control Center
                     </h2>
-                    <button className="bg-red-50 text-red-600 px-4 py-2 rounded-lg font-bold border border-red-200 hover:bg-red-600 hover:text-white transition-colors flex items-center gap-2">
+                    <button
+                        onClick={() => {
+                            if (
+                                confirm(
+                                    "Are you sure you want to end the day? This will download the report and wipe all current queues.",
+                                )
+                            ) {
+                                window.location.href = "/admin/queue/reset";
+                            }
+                        }}
+                        className="bg-red-50 text-red-600 px-4 py-2 rounded-lg font-bold border border-red-200 hover:bg-red-600 hover:text-white transition-colors flex items-center gap-2"
+                    >
                         <Icon
                             icon="solar:archive-bold-duotone"
                             className="w-5 h-5"

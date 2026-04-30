@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\QueueExport;
 use App\Models\QueueTicket;
 use App\Models\ServiceSetting;
 use Illuminate\Http\Request;
@@ -66,5 +68,24 @@ class AdminController extends Controller
 
         // Inertia automatically re-renders the page with fresh data!
         return back();
+    }
+    public function resetAndExport()
+    {
+        // 1. Grab ALL tickets from the database and save them to memory
+        $tickets = QueueTicket::all();
+
+        if ($tickets->isEmpty()) {
+            return back(); // Nothing to export
+        }
+
+        // 2. WIPE THE DATABASE!
+        // truncate() deletes everything AND resets the auto-increment IDs back to 1
+        QueueTicket::truncate();
+
+        // 3. Generate the file name with today's date
+        $filename = 'RHU_Queue_Report_' . now()->format('Y_m_d') . '.xlsx';
+
+        // 4. Send the Excel file to the browser
+        return Excel::download(new QueueExport($tickets), $filename);
     }
 }
