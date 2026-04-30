@@ -1,12 +1,11 @@
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
 import Lottie from "lottie-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 // import bellAnimation from '../../../public/animations/bell.json';
 
 export default function Monitor() {
     // 💡 FUTURE-PROOFING: These settings will soon come from your Admin Database!
-    // We are storing them in a state object here so they are easy to swap with database props later.
     const [settings, setSettings] = useState({
         lab: {
             title: "Laboratory",
@@ -28,16 +27,38 @@ export default function Monitor() {
         },
     });
 
-    // Dummy data for now - this will also come from the database soon
-    const [labQueue, setLabQueue] = useState({
-        current: "LAB-024",
-        next: "LAB-025",
-    });
-    const [xrayQueue, setXrayQueue] = useState({
-        current: "XRY-012",
-        next: "XRY-013",
-    });
+    // Real data states
+    const [labQueue, setLabQueue] = useState({ current: "---", next: "---" });
+    const [xrayQueue, setXrayQueue] = useState({ current: "---", next: "---" });
     const [isAnimating, setIsAnimating] = useState(false);
+
+    // Fetch logic
+    const fetchQueueData = async () => {
+        try {
+            const response = await fetch("/api/queue/monitor");
+            if (response.ok) {
+                const data = await response.json();
+
+                // Optional: You can trigger the Lottie animation here if the current ticket changes
+                // if (data.lab.current !== labQueue.current || data.xray.current !== xrayQueue.current) {
+                //     setIsAnimating(true);
+                //     setTimeout(() => setIsAnimating(false), 3000); // Stop after 3s
+                // }
+
+                setLabQueue(data.lab);
+                setXrayQueue(data.xray);
+            }
+        } catch (err) {
+            console.error("Failed to fetch queue data:", err);
+        }
+    };
+
+    // Polling setup
+    useEffect(() => {
+        fetchQueueData(); // Initial fetch
+        const intervalId = setInterval(fetchQueueData, 3000); // Poll every 3 seconds
+        return () => clearInterval(intervalId); // Cleanup on unmount
+    }, []);
 
     return (
         <div className="h-screen w-screen bg-slate-100 flex overflow-hidden font-sans">

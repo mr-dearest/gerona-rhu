@@ -1,18 +1,53 @@
-import ApplicationLogo from '@/Components/ApplicationLogo';
-import { Link } from '@inertiajs/react';
-import { PropsWithChildren } from 'react';
+import { Link } from "@inertiajs/react";
+import { PropsWithChildren } from "react";
 
-export default function Guest({ children }: PropsWithChildren) {
+export default function GuestLayout({ children }: PropsWithChildren) {
     return (
-        <div className="flex min-h-screen flex-col items-center bg-gray-100 pt-6 sm:justify-center sm:pt-0">
-            <div>
-                <Link href="/">
-                    <ApplicationLogo className="h-20 w-20 fill-current text-gray-500" />
+        <div className="min-h-svh flex flex-col justify-center items-center pt-6 sm:pt-0 bg-gradient-to-br from-emerald-900 via-teal-800 to-cyan-900 px-4 relative overflow-hidden">
+            {/* Subtle background texture/pattern */}
+            <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] pointer-events-none"></div>
+
+            <div className="text-center mb-2 relative z-10">
+                <Link href="/" className="flex flex-col items-center group">
+                    {/* 3 Logos Container - No rectangle, staggered sizes */}
+                    <div className="flex items-center justify-center gap-4 sm:gap-6 mb-6">
+                        <img
+                            src="/images/MunicipalityLogo.png"
+                            alt="Municipality Logo"
+                            className="h-12 sm:h-16 md:h-20 w-auto object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <img
+                            src="/images/RHULogo.png"
+                            alt="RHU Logo"
+                            // Made larger and translated UP to create the pop-out effect
+                            className="h-16 sm:h-24 md:h-28 w-auto object-contain drop-shadow-xl -translate-y-2 sm:-translate-y-4 transition-transform duration-300 group-hover:scale-110"
+                        />
+                        <img
+                            src="/images/TSULogo.png"
+                            alt="TSU Logo"
+                            className="h-12 sm:h-16 md:h-20 w-auto object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+                        />
+                    </div>
+
+                    <h1 className="text-white font-bold text-xl sm:text-2xl uppercase tracking-widest drop-shadow-md">
+                        RHU Queue System
+                    </h1>
+                    <p className="text-teal-100 text-xs sm:text-sm tracking-wide uppercase font-semibold mt-1">
+                        Rural Health Unit
+                    </p>
+                    <p className="text-teal-200 text-xs sm:text-sm tracking-wide uppercase">
+                        Municipality of Gerona
+                    </p>
                 </Link>
             </div>
 
-            <div className="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg">
+            <div className="w-full sm:max-w-md mt-4 px-6 py-8 bg-white shadow-2xl overflow-hidden rounded-xl border-t-4 border-emerald-400 relative z-10">
                 {children}
+            </div>
+
+            <div className="mt-8 text-teal-100/70 text-[10px] sm:text-xs text-center relative z-10 tracking-wide">
+                &copy; {new Date().getFullYear()} Municipal Government of
+                Gerona. All rights reserved.
             </div>
         </div>
     );
