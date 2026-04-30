@@ -24,3 +24,11 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Electron Builds
+/dist
+/release
+/build
+*.exe
+
+# Ignore local SQLite data (so you don't accidentally overwrite it later)
+/database/database.sqlite

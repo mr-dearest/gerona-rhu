@@ -2,6 +2,7 @@
     "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",
+    "main": "desktop-kiosk/main.js",
     "scripts": {
         "dev": "concurrently \"php artisan serve\" \"vite\" \"electron .\"",
         "build": "vite build",
@@ -24,8 +25,13 @@
         "postcss": "^8.4.31",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
-        "tailwindcss": "^3.4.19",
+        "tailwindcss": "^4.2.4",
         "typescript": "^5.0.2",
         "vite": "^8.0.0"
+    },
+    "dependencies": {
+        "@iconify/react": "^6.0.2",
+        "lottie-react": "^2.4.1",
+        "react-hot-toast": "^2.6.0"
     }
 }
