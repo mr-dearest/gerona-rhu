@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\QueueTicket;
 use Illuminate\Http\Request;
+use App\Models\ServiceSetting;
 use Illuminate\Support\Facades\DB;
 
 class QueueController extends Controller
@@ -14,29 +15,24 @@ class QueueController extends Controller
      */
     public function generateTicket(Request $request)
     {
-        // Validate the incoming request from the React Kiosk
+        // Validate against the database dynamically
         $request->validate([
-            'department' => 'required|in:laboratory,xray'
+            'service_id' => 'required|exists:service_settings,id'
         ]);
 
-        $dept = $request->department;
-        $prefix = $dept === 'laboratory' ? 'LAB' : 'XRY';
+        $service = ServiceSetting::findOrFail($request->service_id);
 
         // Start a database transaction to prevent race conditions
-        $ticket = DB::transaction(function () use ($dept, $prefix) {
+        $ticket = DB::transaction(function () use ($service) {
 
-            // 1. Get the latest ticket for this department today, and LOCK the row.
-            // If two people tap the kiosk at the exact same millisecond, the database
-            // forces one to wait until the other finishes.
-            $latestTicket = QueueTicket::where('department', $dept)
+            $latestTicket = QueueTicket::where('department', $service->name)
                 ->whereDate('created_at', today())
                 ->lockForUpdate() // <--- The magic lock
                 ->orderBy('id', 'desc')
                 ->first();
 
-            // 2. Determine the next number sequence
+            // Determine the next number sequence
             if ($latestTicket) {
-                // Extract the number part (e.g., '005' from 'LAB-005')
                 $parts = explode('-', $latestTicket->ticket_number);
                 $lastNumber = isset($parts[1]) ? (int) $parts[1] : 0;
                 $nextNumber = $lastNumber + 1;
@@ -44,18 +40,17 @@ class QueueController extends Controller
                 $nextNumber = 1;
             }
 
-            // 3. Format the new ticket number (e.g., LAB-001)
-            $newTicketNumber = sprintf("%s-%03d", $prefix, $nextNumber);
+            // Format dynamically (e.g., L-001, X-001, C-001)
+            $newTicketNumber = sprintf("%s-%03d", $service->letter_prefix, $nextNumber);
 
-            // 4. Create and save the new ticket
+            // Create and save the new ticket
             return QueueTicket::create([
-                'department' => $dept,
+                'department' => $service->name,
                 'ticket_number' => $newTicketNumber,
-                'status' => 'waiting', // initial status
+                'status' => 'waiting',
             ]);
         });
 
-        // Return the generated ticket back to the Kiosk UI (to trigger printing)
         return response()->json([
             'success' => true,
             'ticket' => $ticket

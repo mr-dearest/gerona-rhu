@@ -10,14 +10,16 @@ return new class extends Migration
     {
         Schema::create('service_settings', function (Blueprint $table) {
             $table->id();
-            $table->string('department')->unique(); // 'laboratory' or 'xray'
-            $table->string('title');
-            $table->string('icon');
-            $table->string('status_text')->default('Now Processing');
-            $table->string('footer_msg');
-            $table->string('color_text');
-            $table->string('color_bg');
-            $table->string('color_border');
+            // The display name (e.g., "Laboratory", "X-Ray")
+            $table->string('name')->unique();
+            // The prefix for the ticket (e.g., 'L' for L-001, 'X' for X-001)
+            $table->char('letter_prefix', 1)->unique();
+            // Stores the Iconify string (e.g., 'solar:test-tube-bold')
+            $table->string('icon_string')->default('solar:health-bold');
+            // Stores the Tailwind color class (e.g., 'bg-blue-900')
+            $table->string('color_theme')->default('bg-slate-900');
+            // Determines if the service is open for the day
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }

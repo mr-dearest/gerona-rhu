@@ -162,37 +162,30 @@ class AdminController extends Controller
      */
     public function settings()
     {
-        // Get all settings, keyed by department (e.g., 'laboratory', 'xray')
-        $settings = \App\Models\ServiceSetting::all()->keyBy('department');
+        // Fetch all services to pass to the React frontend
+        $services = ServiceSetting::all();
 
         return Inertia::render('Admin/Settings', [
-            'settings' => $settings
+            'services' => $services
         ]);
     }
 
     /**
      * Update the Service Settings.
      */
-    public function updateSettings(Request $request)
+    public function updateSettings(Request $request, $id)
     {
-        $validated = $request->validate([
-            'department' => 'required|string',
-            'title' => 'required|string|max:255',
-            'icon' => 'required|string|max:255',
-            'statusText' => 'required|string|max:255',
-            'footerMsg' => 'required|string|max:255',
-            'colorText' => 'required|string',
-            'colorBg' => 'required|string',
-            'colorBorder' => 'required|string',
-            'is_active' => 'boolean',
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'icon_string' => 'required|string',
+            'color_theme' => 'required|string',
+            'is_active' => 'required|boolean',
         ]);
 
-        \App\Models\ServiceSetting::updateOrCreate(
-            ['department' => $validated['department']],
-            $validated
-        );
+        $service = ServiceSetting::findOrFail($id);
+        $service->update($request->all());
 
-        return back()->with('success', ucfirst($validated['department']) . ' settings updated successfully!');
+        return back()->with('success', 'Settings updated successfully.');
     }
     /**
      * Render the Reports UI.

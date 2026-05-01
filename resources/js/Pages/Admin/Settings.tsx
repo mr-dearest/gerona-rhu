@@ -1,273 +1,234 @@
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head, useForm, usePage } from "@inertiajs/react";
+import React, { useState, useEffect } from "react";
+import { Head, useForm, router } from "@inertiajs/react";
+import { ServiceSetting } from "@/types";
+import ServiceAppearancePicker from "@/Components/ServiceAppearancePicker";
+import PortalModal from "@/Components/PortalModal";
 import { Icon } from "@iconify/react";
-import { FormEventHandler, useState } from "react";
 
-interface Setting {
-    department: string;
-    title: string;
-    icon: string;
-    statusText: string;
-    footerMsg: string;
-    colorText: string;
-    colorBg: string;
-    colorBorder: string;
-    is_active: boolean;
+interface Props {
+    services: ServiceSetting[];
 }
 
-export default function Settings() {
-    const { settings, flash } = usePage<any>().props;
-    const [activeTab, setActiveTab] = useState<"laboratory" | "xray">(
-        "laboratory",
+export default function Settings({ services }: Props) {
+    // State to track which service we are currently editing
+    const [activeServiceId, setActiveServiceId] = useState<number>(
+        services[0]?.id || 0,
+    );
+    const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+    const [pendingServiceId, setPendingServiceId] = useState<number | null>(
+        null,
     );
 
-    // Setup form with the active tab's data (fallback to defaults if empty)
-    const activeData = settings[activeTab] || {
-        department: activeTab,
-        title: "",
-        icon: "",
-        statusText: "",
-        footerMsg: "",
-        colorText: "",
-        colorBg: "",
-        colorBorder: "",
+    // Inertia form helper
+    const { data, setData, put, processing, isDirty, reset } = useForm({
+        name: "",
+        icon_string: "",
+        color_theme: "",
         is_active: true,
+    });
+
+    // Load the selected service data into the form
+    useEffect(() => {
+        const service = services.find((s) => s.id === activeServiceId);
+        if (service) {
+            setData({
+                name: service.name,
+                icon_string: service.icon_string,
+                color_theme: service.color_theme,
+                is_active: service.is_active,
+            });
+        }
+    }, [activeServiceId, services]);
+
+    // Handle clicking a different service tab
+    const handleTabClick = (id: number) => {
+        if (isDirty) {
+            setPendingServiceId(id);
+            setShowUnsavedModal(true);
+        } else {
+            setActiveServiceId(id);
+        }
     };
 
-    const { data, setData, post, processing, errors } =
-        useForm<Setting>(activeData);
-
-    // Switch tabs and update form data
-    const handleTabChange = (tab: "laboratory" | "xray") => {
-        setActiveTab(tab);
-        const newData = settings[tab] || {
-            department: tab,
-            title: "",
-            icon: "",
-            statusText: "",
-            footerMsg: "",
-            colorText: "",
-            colorBg: "",
-            colorBorder: "",
-            is_active: true,
-        };
-        setData(newData);
+    // Confirm discarding unsaved changes
+    const confirmDiscard = () => {
+        setShowUnsavedModal(false);
+        reset();
+        if (pendingServiceId) setActiveServiceId(pendingServiceId);
+        setPendingServiceId(null);
     };
 
-    const submit: FormEventHandler = (e) => {
+    const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(route("admin.settings.update"), { preserveScroll: true });
+        put(route("admin.settings.update", activeServiceId), {
+            preserveScroll: true,
+            onSuccess: () => {
+                // In a real app, you might trigger a toast notification here
+                alert("Settings saved successfully!");
+            },
+        });
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <h2 className="font-bold text-xl text-slate-800 leading-tight">
-                    System Settings
-                </h2>
-            }
-        >
-            <Head title="Settings - Gerona RHU" />
+        <div className="min-h-screen bg-slate-50 p-6 md:p-12">
+            <Head title="Service Settings" />
 
-            <div className="py-12 max-w-4xl mx-auto sm:px-6 lg:px-8">
-                {flash?.success && (
-                    <div className="mb-6 bg-emerald-100 border border-emerald-400 text-emerald-700 px-4 py-3 rounded-xl flex items-center gap-3 shadow-sm">
-                        <Icon
-                            icon="solar:check-circle-bold-duotone"
-                            className="w-6 h-6"
-                        />
-                        <span className="font-semibold">{flash.success}</span>
-                    </div>
-                )}
+            <div className="max-w-5xl mx-auto">
+                <div className="mb-8">
+                    <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">
+                        Kiosk & Service Settings
+                    </h1>
+                    <p className="text-slate-600 font-medium mt-2">
+                        Customize how services appear on the public Kiosk.
+                    </p>
+                </div>
 
-                <div className="bg-white shadow-xl sm:rounded-2xl overflow-hidden border border-slate-100">
-                    {/* Tabs */}
-                    <div className="flex border-b border-slate-200">
-                        <button
-                            onClick={() => handleTabChange("laboratory")}
-                            className={`flex-1 py-4 text-center font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors ${
-                                activeTab === "laboratory"
-                                    ? "bg-blue-50 text-blue-700 border-b-2 border-blue-600"
-                                    : "text-slate-500 hover:bg-slate-50"
-                            }`}
-                        >
-                            <Icon
-                                icon="solar:test-tube-bold-duotone"
-                                className="w-5 h-5"
-                            />
-                            Laboratory Settings
-                        </button>
-                        <button
-                            onClick={() => handleTabChange("xray")}
-                            className={`flex-1 py-4 text-center font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors ${
-                                activeTab === "xray"
-                                    ? "bg-emerald-50 text-emerald-700 border-b-2 border-emerald-600"
-                                    : "text-slate-500 hover:bg-slate-50"
-                            }`}
-                        >
-                            <Icon
-                                icon="solar:bone-bold-duotone"
-                                className="w-5 h-5"
-                            />
-                            X-Ray Settings
-                        </button>
+                <div className="flex flex-col md:flex-row gap-8">
+                    {/* LEFT SIDEBAR: Service Selector */}
+                    <div className="w-full md:w-64 shrink-0 space-y-2">
+                        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">
+                            Select Service
+                        </h3>
+                        {services.map((service) => (
+                            <button
+                                key={service.id}
+                                onClick={() => handleTabClick(service.id)}
+                                className={`
+                                    w-full text-left px-4 py-3 rounded-xl font-bold uppercase tracking-wide transition-all
+                                    ${
+                                        activeServiceId === service.id
+                                            ? "bg-blue-900 text-white shadow-md"
+                                            : "bg-white text-slate-600 hover:bg-slate-200 border-2 border-slate-200"
+                                    }
+                                `}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>{service.name}</span>
+                                    {!service.is_active && (
+                                        <span className="bg-red-100 text-red-800 text-[10px] px-2 py-1 rounded">
+                                            Closed
+                                        </span>
+                                    )}
+                                </div>
+                            </button>
+                        ))}
                     </div>
 
-                    {/* Form */}
-                    <form onSubmit={submit} className="p-8 space-y-6">
-                        <div className="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    {/* RIGHT PANEL: Form */}
+                    <div className="flex-1 bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+                        <form onSubmit={submit} className="space-y-8">
+                            {/* Editable Service Name */}
                             <div>
-                                <h3 className="font-bold text-slate-800">
-                                    Enable Service
-                                </h3>
-                                <p className="text-sm text-slate-500">
-                                    Show this department on the Kiosk and
-                                    Monitor.
+                                <label className="block text-sm font-bold text-slate-900 uppercase tracking-widest mb-2">
+                                    Display Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.name}
+                                    onChange={(e) =>
+                                        setData("name", e.target.value)
+                                    }
+                                    className="w-full text-xl font-bold p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
+                                    required
+                                />
+                                <p className="text-sm text-slate-500 mt-1">
+                                    This text appears on the Kiosk and printed
+                                    tickets.
                                 </p>
                             </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    className="sr-only peer"
-                                    checked={data.is_active}
-                                    onChange={(e) =>
-                                        setData("is_active", e.target.checked)
-                                    }
-                                />
-                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                            </label>
-                        </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <label className="block text-sm font-bold text-slate-700 mb-1">
-                                    Display Title
-                                </label>
-                                <input
-                                    type="text"
-                                    value={data.title}
-                                    onChange={(e) =>
-                                        setData("title", e.target.value)
-                                    }
-                                    className="w-full rounded-lg border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-slate-700 mb-1">
-                                    Iconify Icon Name
-                                </label>
-                                <input
-                                    type="text"
-                                    value={data.icon}
-                                    onChange={(e) =>
-                                        setData("icon", e.target.value)
-                                    }
-                                    className="w-full rounded-lg border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
-                                    required
-                                />
-                                <p className="text-xs text-slate-400 mt-1">
-                                    e.g., solar:test-tube-bold-duotone
-                                </p>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-slate-700 mb-1">
-                                    Status Text
-                                </label>
-                                <input
-                                    type="text"
-                                    value={data.statusText}
-                                    onChange={(e) =>
-                                        setData("statusText", e.target.value)
-                                    }
-                                    className="w-full rounded-lg border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-slate-700 mb-1">
-                                    Footer Message
-                                </label>
-                                <input
-                                    type="text"
-                                    value={data.footerMsg}
-                                    onChange={(e) =>
-                                        setData("footerMsg", e.target.value)
-                                    }
-                                    className="w-full rounded-lg border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <div className="pt-4 border-t border-slate-200">
-                            <h4 className="font-bold text-slate-800 mb-4">
-                                Tailwind Color Classes
-                            </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {/* Enable/Disable Toggle */}
+                            <div className="p-5 rounded-xl border-2 border-slate-200 flex items-start sm:items-center justify-between gap-4 bg-slate-50">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                                        Text Color
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={data.colorText}
-                                        onChange={(e) =>
-                                            setData("colorText", e.target.value)
-                                        }
-                                        className="w-full rounded-lg border-slate-300 text-sm"
-                                        placeholder="text-blue-600"
-                                        required
-                                    />
+                                    <h3 className="font-bold text-slate-900 uppercase tracking-wide">
+                                        Enable this Service
+                                    </h3>
+                                    <p className="text-sm text-slate-600 mt-1">
+                                        Turn this off if the department is
+                                        closed today. It will hide the button
+                                        from the Kiosk.
+                                    </p>
                                 </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                                        Background Color
-                                    </label>
+                                <label className="relative inline-flex items-center cursor-pointer shrink-0">
                                     <input
-                                        type="text"
-                                        value={data.colorBg}
-                                        onChange={(e) =>
-                                            setData("colorBg", e.target.value)
-                                        }
-                                        className="w-full rounded-lg border-slate-300 text-sm"
-                                        placeholder="bg-blue-50"
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                                        Border Color
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={data.colorBorder}
+                                        type="checkbox"
+                                        className="sr-only peer"
+                                        checked={data.is_active}
                                         onChange={(e) =>
                                             setData(
-                                                "colorBorder",
-                                                e.target.value,
+                                                "is_active",
+                                                e.target.checked,
                                             )
                                         }
-                                        className="w-full rounded-lg border-slate-300 text-sm"
-                                        placeholder="border-blue-200"
-                                        required
                                     />
-                                </div>
+                                    <div className="w-14 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-600"></div>
+                                </label>
                             </div>
-                        </div>
 
-                        <div className="flex justify-end pt-6">
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-70"
-                            >
-                                {processing ? "Saving..." : "Save Settings"}
-                            </button>
-                        </div>
-                    </form>
+                            {/* The Visual Picker Component we built earlier */}
+                            <ServiceAppearancePicker
+                                selectedColor={data.color_theme}
+                                onColorChange={(color) =>
+                                    setData("color_theme", color)
+                                }
+                                selectedIcon={data.icon_string}
+                                onIconChange={(icon) =>
+                                    setData("icon_string", icon)
+                                }
+                            />
+
+                            {/* Submit Button */}
+                            <div className="pt-6 border-t-2 border-slate-100 flex justify-end">
+                                <button
+                                    type="submit"
+                                    disabled={!isDirty || processing}
+                                    className="bg-blue-900 text-white px-8 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2"
+                                >
+                                    <Icon
+                                        icon="solar:diskette-bold"
+                                        width="24"
+                                    />
+                                    Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
-        </AuthenticatedLayout>
+
+            {/* Unsaved Changes Modal */}
+            <PortalModal
+                isOpen={showUnsavedModal}
+                onClose={() => setShowUnsavedModal(false)}
+                title="Unsaved Changes"
+                type="warning"
+            >
+                <div className="text-center py-4">
+                    <Icon
+                        icon="solar:danger-triangle-bold-duotone"
+                        width="64"
+                        className="mx-auto text-amber-500 mb-4"
+                    />
+                    <p className="text-lg font-bold text-slate-800 mb-6">
+                        You have unsaved changes. Are you sure you want to
+                        switch services and discard them?
+                    </p>
+                    <div className="flex justify-center gap-4">
+                        <button
+                            onClick={() => setShowUnsavedModal(false)}
+                            className="px-6 py-3 bg-slate-200 text-slate-800 font-bold rounded-lg uppercase tracking-wide hover:bg-slate-300"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            onClick={confirmDiscard}
+                            className="px-6 py-3 bg-red-700 text-white font-bold rounded-lg uppercase tracking-wide hover:bg-red-800"
+                        >
+                            Discard Changes
+                        </button>
+                    </div>
+                </div>
+            </PortalModal>
+        </div>
     );
 }

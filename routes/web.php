@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\UserController;
+use App\Models\ServiceSetting;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,7 +24,13 @@ Route::get('/', function () {
 
 // Kiosk Screen (Electron App)
 Route::get('/kiosk', function () {
-    return Inertia::render('Kiosk');
+    $services = ServiceSetting::where('is_active', true)
+        ->select('id', 'name', 'icon_string', 'color_theme')
+        ->get();
+
+    return Inertia::render('Kiosk/Index', [
+        'services' => $services
+    ]);
 })->name('kiosk');
 
 // Monitor Screen (TV Display)

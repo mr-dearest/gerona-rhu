@@ -12,3 +12,14 @@ export type PageProps<
         user: User;
     };
 };
+
+export interface ServiceSetting {
+    id: number;
+    name: string;
+    letter_prefix: string;
+    icon_string: string;
+    color_theme: string;
+    is_active: boolean;
+    created_at?: string;
+    updated_at?: string;
+}

@@ -10,13 +10,20 @@ class ServiceSetting extends Model
     use HasFactory;
 
     protected $fillable = [
-        'department',
-        'title',
-        'icon',
-        'status_text',
-        'footer_msg',
-        'color_text',
-        'color_bg',
-        'color_border',
+        'name',
+        'letter_prefix',
+        'icon_string',
+        'color_theme',
+        'is_active',
     ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    // Optional: Helper to get tickets for this specific service today
+    public function tickets()
+    {
+        return $this->hasMany(QueueTicket::class, 'service_id');
+    }
 }
