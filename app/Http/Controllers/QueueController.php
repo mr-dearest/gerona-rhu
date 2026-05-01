@@ -3,35 +3,31 @@
 namespace App\Http\Controllers;
 
 use App\Models\QueueTicket;
-use Illuminate\Http\Request;
 use App\Models\ServiceSetting;
+use App\Models\SystemSetting; // <--- Make sure this is imported
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class QueueController extends Controller
 {
     /**
      * Generate a new ticket for the Kiosk.
-     * Protected against race conditions using DB transactions and row locking.
      */
     public function generateTicket(Request $request)
     {
-        // Validate against the database dynamically
         $request->validate([
             'service_id' => 'required|exists:service_settings,id'
         ]);
 
         $service = ServiceSetting::findOrFail($request->service_id);
 
-        // Start a database transaction to prevent race conditions
         $ticket = DB::transaction(function () use ($service) {
-
             $latestTicket = QueueTicket::where('department', $service->name)
                 ->whereDate('created_at', today())
-                ->lockForUpdate() // <--- The magic lock
+                ->lockForUpdate()
                 ->orderBy('id', 'desc')
                 ->first();
 
-            // Determine the next number sequence
             if ($latestTicket) {
                 $parts = explode('-', $latestTicket->ticket_number);
                 $lastNumber = isset($parts[1]) ? (int) $parts[1] : 0;
@@ -40,10 +36,8 @@ class QueueController extends Controller
                 $nextNumber = 1;
             }
 
-            // Format dynamically (e.g., L-001, X-001, C-001)
             $newTicketNumber = sprintf("%s-%03d", $service->letter_prefix, $nextNumber);
 
-            // Create and save the new ticket
             return QueueTicket::create([
                 'department' => $service->name,
                 'ticket_number' => $newTicketNumber,
@@ -58,43 +52,48 @@ class QueueController extends Controller
     }
 
     /**
-     * Fetch the Current and Next tickets for both Lab and X-Ray.
-     * Used by the React Monitor polling interval.
+     * Fetch dynamic Monitor Data for Zustand Polling
      */
     public function getMonitorData()
     {
-        // --- LABORATORY ---
-        $labCurrent = QueueTicket::where('department', 'laboratory')
-            ->where('status', 'called')
-            ->orderBy('updated_at', 'desc')
-            ->first();
+        // 1. Fetch active services
+        $activeServices = ServiceSetting::where('is_active', true)->get();
 
-        $labNext = QueueTicket::where('department', 'laboratory')
-            ->where('status', 'waiting')
-            ->oldest()
-            ->first();
+        // 2. Fetch global text/logo settings
+        $systemSettings = SystemSetting::firstOrCreate(['id' => 1]);
 
-        // --- X-RAY ---
-        $xrayCurrent = QueueTicket::where('department', 'xray')
-            ->where('status', 'called')
-            ->orderBy('updated_at', 'desc')
-            ->first();
+        // 3. FIX 2: Initialize queues as an empty array
+        $queues = [];
 
-        $xrayNext = QueueTicket::where('department', 'xray')
-            ->where('status', 'waiting')
-            ->oldest()
-            ->first();
+        foreach ($activeServices as $service) {
+            // Get the currently called ticket (most recently updated)
+            $current = QueueTicket::where('department', $service->name)
+                ->where('status', 'called')
+                ->orderBy('updated_at', 'desc')
+                ->first();
 
-        // Return the combined data for the Monitor's split screen
+            // Get the next 5 waiting tickets
+            $nextTickets = QueueTicket::where('department', $service->name)
+                ->where('status', 'waiting')
+                ->oldest()
+                ->take(5)
+                ->pluck('ticket_number');
+
+            $queues[] = [
+                'id' => $service->id,
+                'service_name' => $service->name,
+                'color_theme' => $service->color_theme,
+                'icon_string' => $service->icon_string,
+                'current_ticket' => $current ? $current->ticket_number : '---',
+                'last_updated' => $current ? $current->updated_at->timestamp : null,
+                'next_tickets' => $nextTickets
+            ];
+        }
+
+        // Return the nested structure required by the Zustand store
         return response()->json([
-            'lab' => [
-                'current' => $labCurrent ? $labCurrent->ticket_number : '---',
-                'next'    => $labNext ? $labNext->ticket_number : '---',
-            ],
-            'xray' => [
-                'current' => $xrayCurrent ? $xrayCurrent->ticket_number : '---',
-                'next'    => $xrayNext ? $xrayNext->ticket_number : '---',
-            ]
+            'settings' => $systemSettings,
+            'queues' => $queues
         ]);
     }
 }

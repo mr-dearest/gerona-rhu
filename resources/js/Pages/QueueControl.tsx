@@ -1,223 +1,284 @@
+import React, { useState } from "react";
+import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head, router, usePage } from "@inertiajs/react";
+import { PageProps, ServiceSetting } from "@/types";
 import { Icon } from "@iconify/react";
-import { Toaster, toast } from "react-hot-toast";
 
-interface QueueProps {
-    lab: { current: string; next: string; current_id: number | null };
-    xray: { current: string; next: string; current_id: number | null };
+interface Ticket {
+    id: number;
+    ticket_number: string;
+    department: string;
+    status: "waiting" | "called" | "completed" | "skipped";
+    created_at: string;
 }
 
-export default function QueueControl() {
-    const { lab, xray } = usePage<any>().props as unknown as QueueProps;
+interface Props extends PageProps {
+    services: ServiceSetting[];
+    tickets: Ticket[];
+    errors: any;
+}
 
-    // Action Handlers
-    const handleCallNext = (department: string) => {
+// Added default arrays to prevent crashes if data is still loading
+export default function QueueControl({
+    services = [],
+    tickets = [],
+    errors = {},
+}: Props) {
+    const [activeService, setActiveService] = useState<string>(
+        services[0]?.name || "",
+    );
+
+    const serviceTickets = tickets.filter(
+        (t) => t.department === activeService,
+    );
+    const currentlyServing = serviceTickets.find((t) => t.status === "called");
+    const waitingList = serviceTickets.filter((t) => t.status === "waiting");
+
+    const handleCallNext = () => {
+        if (currentlyServing) {
+            alert(
+                "Please complete or skip the current patient before calling the next one.",
+            );
+            return;
+        }
         router.post(
             route("queue.callNext"),
-            { department },
-            {
-                preserveScroll: true,
-                onSuccess: () =>
-                    toast.success(`Next patient called for ${department}!`),
-            },
+            { service_name: activeService },
+            { preserveScroll: true },
         );
     };
 
-    const handleSkip = (ticketId: number | null) => {
-        if (!ticketId) return;
+    const handleComplete = (id: number) => {
+        router.post(route("queue.complete"), { id }, { preserveScroll: true });
+    };
+
+    const handleSkip = (id: number) => {
         if (
             confirm(
-                "Are you sure you want to mark this patient as a No-Show/Skip?",
+                "Are you sure you want to skip this patient? They will be removed from the active queue.",
             )
         ) {
-            router.post(
-                route("queue.skip"),
-                { ticket_id: ticketId },
-                {
-                    preserveScroll: true,
-                    onSuccess: () =>
-                        toast.success("Patient marked as skipped."),
-                },
-            );
+            router.post(route("queue.skip"), { id }, { preserveScroll: true });
         }
     };
 
-    const handleRecall = (ticketId: number | null) => {
-        if (!ticketId) return;
-        router.post(
-            route("queue.recall"),
-            { ticket_id: ticketId },
-            {
-                preserveScroll: true,
-                onSuccess: () =>
-                    toast.success("Patient recalled. Monitor updated."),
-            },
-        );
+    const handleRecall = (id: number) => {
+        router.post(route("queue.recall"), { id }, { preserveScroll: true });
     };
 
+    // Removed user prop to fix TypeScript error
     return (
         <AuthenticatedLayout
             header={
-                <div className="flex justify-between items-center">
-                    <h2 className="text-xl font-bold leading-tight text-slate-800 flex items-center gap-2">
-                        <Icon
-                            icon="solar:gamepad-bold-duotone"
-                            className="text-emerald-600 w-6 h-6"
-                        />
-                        Queue Operations Panel
-                    </h2>
-                </div>
+                <h2 className="font-semibold text-xl text-gray-800 leading-tight">
+                    Queue Operations
+                </h2>
             }
         >
-            <Head title="Queue Control - RHU Gerona" />
-            <Toaster position="top-right" />
+            <Head title="Queue Control" />
 
-            <div className="py-12">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        {/* 🧪 LABORATORY CONTROL */}
-                        <div className="bg-white overflow-hidden shadow-xl sm:rounded-2xl border-t-4 border-blue-500">
-                            <div className="p-8 text-center bg-blue-50/50 border-b border-blue-100">
-                                <Icon
-                                    icon="solar:test-tube-bold-duotone"
-                                    className="w-12 h-12 text-blue-600 mx-auto mb-2"
-                                />
-                                <h3 className="text-2xl font-black text-slate-800 uppercase tracking-wide">
-                                    Laboratory
-                                </h3>
-                            </div>
+            <div className="py-8">
+                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                    {errors.error && (
+                        <div className="bg-red-100 border-l-4 border-red-700 text-red-800 p-4 rounded shadow-sm flex items-center gap-3">
+                            <Icon icon="solar:danger-circle-bold" width="24" />
+                            <p className="font-bold">{errors.error}</p>
+                        </div>
+                    )}
 
-                            <div className="p-8 text-center">
-                                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-2">
-                                    Currently Serving
-                                </p>
-                                <h1 className="text-6xl font-black text-blue-600 mb-6 drop-shadow-sm">
-                                    {lab.current}
-                                </h1>
+                    <div className="flex flex-wrap gap-2">
+                        {services.map((service) => (
+                            <button
+                                key={service.id}
+                                onClick={() => setActiveService(service.name)}
+                                className={`
+                                    px-6 py-3 rounded-t-lg font-black uppercase tracking-widest text-sm transition-colors border-b-4
+                                    ${
+                                        activeService === service.name
+                                            ? "bg-blue-900 text-white border-blue-600 shadow-md"
+                                            : "bg-white text-slate-500 border-transparent hover:bg-slate-100"
+                                    }
+                                `}
+                            >
+                                <div className="flex items-center gap-2">
+                                    <Icon
+                                        icon={service.icon_string}
+                                        width="20"
+                                    />
+                                    {service.name}
+                                </div>
+                            </button>
+                        ))}
+                    </div>
 
-                                <div className="flex items-center justify-center gap-2 mb-8 text-slate-500 font-medium bg-slate-50 py-3 rounded-lg border border-slate-100">
-                                    <span>Next in Line:</span>
-                                    <span className="text-xl font-bold text-slate-800">
-                                        {lab.next}
-                                    </span>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div className="lg:col-span-1 space-y-6">
+                            <div className="bg-white rounded-xl shadow-sm border-2 border-blue-900 overflow-hidden">
+                                <div className="bg-blue-900 text-white p-4 text-center">
+                                    <h3 className="font-black uppercase tracking-widest">
+                                        Currently Serving
+                                    </h3>
                                 </div>
 
-                                <div className="space-y-4">
-                                    <button
-                                        onClick={() =>
-                                            handleCallNext("laboratory")
-                                        }
-                                        disabled={lab.next === "---"}
-                                        className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
-                                    >
-                                        <Icon
-                                            icon="solar:volume-loud-bold-duotone"
-                                            className="w-6 h-6"
-                                        />
-                                        CALL NEXT PATIENT
-                                    </button>
+                                <div className="p-8 text-center bg-blue-50">
+                                    {currentlyServing ? (
+                                        <>
+                                            <h1 className="text-6xl font-black text-blue-900 tabular-nums mb-6">
+                                                {currentlyServing.ticket_number}
+                                            </h1>
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <button
-                                            onClick={() =>
-                                                handleRecall(lab.current_id)
-                                            }
-                                            disabled={!lab.current_id}
-                                            className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition-all disabled:opacity-50 active:scale-95"
-                                        >
+                                            <div className="flex flex-col gap-3">
+                                                <button
+                                                    onClick={() =>
+                                                        handleComplete(
+                                                            currentlyServing.id,
+                                                        )
+                                                    }
+                                                    className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black uppercase tracking-widest shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95"
+                                                >
+                                                    <Icon
+                                                        icon="solar:check-circle-bold"
+                                                        width="24"
+                                                    />
+                                                    Complete
+                                                </button>
+
+                                                <div className="flex gap-3">
+                                                    <button
+                                                        onClick={() =>
+                                                            handleRecall(
+                                                                currentlyServing.id,
+                                                            )
+                                                        }
+                                                        className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold uppercase tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-95"
+                                                    >
+                                                        <Icon
+                                                            icon="solar:bell-bing-bold"
+                                                            width="20"
+                                                        />
+                                                        Recall
+                                                    </button>
+
+                                                    <button
+                                                        onClick={() =>
+                                                            handleSkip(
+                                                                currentlyServing.id,
+                                                            )
+                                                        }
+                                                        className="flex-1 py-3 bg-slate-200 hover:bg-red-100 hover:text-red-800 text-slate-700 rounded-xl font-bold uppercase tracking-wide flex items-center justify-center gap-2 transition-all active:scale-95"
+                                                    >
+                                                        <Icon
+                                                            icon="solar:skip-next-bold"
+                                                            width="20"
+                                                        />
+                                                        No Show
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="py-12">
                                             <Icon
-                                                icon="solar:refresh-circle-bold-duotone"
-                                                className="w-5 h-5"
+                                                icon="solar:user-id-linear"
+                                                width="64"
+                                                className="mx-auto text-blue-200 mb-4"
                                             />
-                                            Recall
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                handleSkip(lab.current_id)
-                                            }
-                                            disabled={!lab.current_id}
-                                            className="flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-3 rounded-xl transition-all disabled:opacity-50 active:scale-95"
-                                        >
-                                            <Icon
-                                                icon="solar:skip-next-bold-duotone"
-                                                className="w-5 h-5"
-                                            />
-                                            Skip
-                                        </button>
-                                    </div>
+                                            <p className="text-blue-900 font-bold uppercase tracking-widest text-xl">
+                                                Desk is Idle
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
-                        {/* 🦴 X-RAY CONTROL */}
-                        <div className="bg-white overflow-hidden shadow-xl sm:rounded-2xl border-t-4 border-emerald-500">
-                            <div className="p-8 text-center bg-emerald-50/50 border-b border-emerald-100">
-                                <Icon
-                                    icon="solar:bone-bold-duotone"
-                                    className="w-12 h-12 text-emerald-600 mx-auto mb-2"
-                                />
-                                <h3 className="text-2xl font-black text-slate-800 uppercase tracking-wide">
-                                    X-Ray Unit
-                                </h3>
-                            </div>
+                        <div className="lg:col-span-2">
+                            <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full">
+                                <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+                                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-wide">
+                                        Waiting List{" "}
+                                        <span className="bg-slate-200 text-slate-700 px-3 py-1 rounded-full text-sm ml-2">
+                                            {waitingList.length}
+                                        </span>
+                                    </h3>
 
-                            <div className="p-8 text-center">
-                                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-2">
-                                    Currently Serving
-                                </p>
-                                <h1 className="text-6xl font-black text-emerald-600 mb-6 drop-shadow-sm">
-                                    {xray.current}
-                                </h1>
-
-                                <div className="flex items-center justify-center gap-2 mb-8 text-slate-500 font-medium bg-slate-50 py-3 rounded-lg border border-slate-100">
-                                    <span>Next in Line:</span>
-                                    <span className="text-xl font-bold text-slate-800">
-                                        {xray.next}
-                                    </span>
-                                </div>
-
-                                <div className="space-y-4">
                                     <button
-                                        onClick={() => handleCallNext("xray")}
-                                        disabled={xray.next === "---"}
-                                        className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+                                        onClick={handleCallNext}
+                                        disabled={
+                                            waitingList.length === 0 ||
+                                            currentlyServing !== undefined
+                                        }
+                                        className="w-full sm:w-auto px-8 py-3 bg-slate-900 text-white font-black uppercase tracking-widest rounded-xl hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center justify-center gap-2"
                                     >
                                         <Icon
-                                            icon="solar:volume-loud-bold-duotone"
-                                            className="w-6 h-6"
+                                            icon="solar:volume-loud-bold"
+                                            width="20"
                                         />
-                                        CALL NEXT PATIENT
+                                        Call Next Patient
                                     </button>
+                                </div>
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <button
-                                            onClick={() =>
-                                                handleRecall(xray.current_id)
-                                            }
-                                            disabled={!xray.current_id}
-                                            className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition-all disabled:opacity-50 active:scale-95"
-                                        >
-                                            <Icon
-                                                icon="solar:refresh-circle-bold-duotone"
-                                                className="w-5 h-5"
-                                            />
-                                            Recall
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                handleSkip(xray.current_id)
-                                            }
-                                            disabled={!xray.current_id}
-                                            className="flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-3 rounded-xl transition-all disabled:opacity-50 active:scale-95"
-                                        >
-                                            <Icon
-                                                icon="solar:skip-next-bold-duotone"
-                                                className="w-5 h-5"
-                                            />
-                                            Skip
-                                        </button>
-                                    </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-slate-100 text-slate-500 uppercase text-xs tracking-widest font-bold border-y border-slate-200">
+                                                <th className="p-4 text-center w-24">
+                                                    Order
+                                                </th>
+                                                <th className="p-4">
+                                                    Ticket Number
+                                                </th>
+                                                <th className="p-4 text-right">
+                                                    Time Issued
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y border-slate-100">
+                                            {waitingList.length > 0 ? (
+                                                waitingList.map(
+                                                    (ticket, index) => (
+                                                        <tr
+                                                            key={ticket.id}
+                                                            className="hover:bg-slate-50 transition-colors"
+                                                        >
+                                                            <td className="p-4 text-center font-bold text-slate-400">
+                                                                #{index + 1}
+                                                            </td>
+                                                            <td className="p-4">
+                                                                <span className="font-black text-lg text-slate-800 tracking-wide tabular-nums">
+                                                                    {
+                                                                        ticket.ticket_number
+                                                                    }
+                                                                </span>
+                                                            </td>
+                                                            <td className="p-4 text-right text-sm font-medium text-slate-500 tabular-nums">
+                                                                {new Date(
+                                                                    ticket.created_at,
+                                                                ).toLocaleTimeString(
+                                                                    "en-US",
+                                                                    {
+                                                                        hour: "2-digit",
+                                                                        minute: "2-digit",
+                                                                    },
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    ),
+                                                )
+                                            ) : (
+                                                <tr>
+                                                    <td
+                                                        colSpan={3}
+                                                        className="p-12 text-center text-slate-400 font-medium"
+                                                    >
+                                                        No patients currently
+                                                        waiting for{" "}
+                                                        {activeService}.
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         </div>

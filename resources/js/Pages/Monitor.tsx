@@ -1,165 +1,196 @@
+import React, { useEffect, useRef, useState } from "react";
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
-import Lottie from "lottie-react";
-import { useState, useEffect } from "react";
-// import bellAnimation from '../../../public/animations/bell.json';
+import { useMonitorStore } from "@/store/useMonitorStore";
 
 export default function Monitor() {
-    // 💡 FUTURE-PROOFING: These settings will soon come from your Admin Database!
-    const [settings, setSettings] = useState({
-        lab: {
-            title: "Laboratory",
-            icon: "solar:test-tube-bold-duotone",
-            statusText: "Now Processing",
-            footerMsg: "Please proceed to the Laboratory Counter",
-            colorText: "text-blue-600",
-            colorBg: "bg-blue-50",
-            colorBorder: "border-blue-200",
-        },
-        xray: {
-            title: "X-Ray Unit",
-            icon: "solar:bone-bold-duotone",
-            statusText: "Now Processing",
-            footerMsg: "Please proceed to the X-Ray Room",
-            colorText: "text-emerald-600",
-            colorBg: "bg-emerald-50",
-            colorBorder: "border-emerald-200",
-        },
-    });
+    // FIX 1: Default services to an empty array to prevent .length crashes
+    const {
+        services = [],
+        settings,
+        isLoading,
+        fetchMonitorData,
+    } = useMonitorStore();
 
-    // Real data states
-    const [labQueue, setLabQueue] = useState({ current: "---", next: "---" });
-    const [xrayQueue, setXrayQueue] = useState({ current: "---", next: "---" });
-    const [isAnimating, setIsAnimating] = useState(false);
+    const [flashingServiceId, setFlashingServiceId] = useState<number | null>(
+        null,
+    );
 
-    // Fetch logic
-    const fetchQueueData = async () => {
-        try {
-            const response = await fetch("/api/queue/monitor");
-            if (response.ok) {
-                const data = await response.json();
+    const previousTimestamps = useRef<Record<number, number | null>>({});
+    const chimeRef = useRef<HTMLAudioElement | null>(null);
 
-                // Optional: You can trigger the Lottie animation here if the current ticket changes
-                // if (data.lab.current !== labQueue.current || data.xray.current !== xrayQueue.current) {
-                //     setIsAnimating(true);
-                //     setTimeout(() => setIsAnimating(false), 3000); // Stop after 3s
-                // }
-
-                setLabQueue(data.lab);
-                setXrayQueue(data.xray);
-            }
-        } catch (err) {
-            console.error("Failed to fetch queue data:", err);
-        }
-    };
-
-    // Polling setup
     useEffect(() => {
-        fetchQueueData(); // Initial fetch
-        const intervalId = setInterval(fetchQueueData, 3000); // Poll every 3 seconds
-        return () => clearInterval(intervalId); // Cleanup on unmount
+        chimeRef.current = new Audio("/audio/chime.mp3");
+        fetchMonitorData();
+
+        const interval = setInterval(() => {
+            fetchMonitorData();
+        }, 3000);
+
+        return () => clearInterval(interval);
     }, []);
 
+    useEffect(() => {
+        // We also add a safe check here just in case services isn't an array yet
+        if (!Array.isArray(services)) return;
+
+        services.forEach((service) => {
+            const prevTime = previousTimestamps.current[service.id];
+            const currTime = service.last_updated;
+
+            if (
+                currTime !== null &&
+                prevTime !== currTime &&
+                prevTime !== undefined
+            ) {
+                setFlashingServiceId(service.id);
+
+                if (chimeRef.current) {
+                    chimeRef.current.currentTime = 0;
+                    chimeRef.current
+                        .play()
+                        .catch((e) => console.log("Audio play blocked", e));
+                }
+
+                setTimeout(() => setFlashingServiceId(null), 5000);
+            }
+
+            previousTimestamps.current[service.id] = currTime;
+        });
+    }, [services]);
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-800 text-3xl font-black animate-pulse">
+                Loading Monitor...
+            </div>
+        );
+    }
+
+    // Now this is completely safe!
+    const gridCols =
+        services.length === 1
+            ? "grid-cols-1"
+            : services.length === 2
+              ? "grid-cols-2"
+              : "grid-cols-3";
+
+    // Fallback logo if none is uploaded
+    const logoUrl = settings?.logo_path
+        ? `/storage/${settings.logo_path}`
+        : "/images/RHULogo.png";
+
     return (
-        <div className="h-screen w-screen bg-slate-100 flex overflow-hidden font-sans">
+        <div className="min-h-screen bg-slate-50 text-slate-900 p-6 flex flex-col overflow-hidden">
             <Head title="Queue Monitor" />
 
-            {/* LABORATORY SECTION */}
-            <div className="flex-1 flex flex-col relative bg-white border-r-2 border-slate-200 shadow-[10px_0_15px_-3px_rgba(0,0,0,0.05)] z-10">
-                {/* Header */}
-                <div
-                    className={`p-8 flex items-center justify-center gap-4 ${settings.lab.colorBg} border-b ${settings.lab.colorBorder}`}
-                >
-                    <Icon
-                        icon={settings.lab.icon}
-                        className={`w-14 h-14 ${settings.lab.colorText}`}
+            {/* Header - Light Theme */}
+            <header className="flex justify-between items-center py-4 px-8 bg-white rounded-2xl shadow-sm border border-slate-200 mb-8">
+                <div className="flex items-center gap-6">
+                    <img
+                        src={logoUrl}
+                        alt="Logo"
+                        className="h-20 w-auto object-contain"
                     />
-                    <h2
-                        className={`text-4xl font-extrabold ${settings.lab.colorText} uppercase tracking-wider`}
-                    >
-                        {settings.lab.title}
-                    </h2>
-                </div>
-
-                {/* Main Display */}
-                <div className="flex-1 flex flex-col items-center justify-center p-8">
-                    <span className="text-slate-400 text-3xl font-bold uppercase tracking-widest mb-2">
-                        {settings.lab.statusText}
-                    </span>
-                    <h1 className="text-[14rem] font-black text-slate-800 leading-none tracking-tighter drop-shadow-sm">
-                        {labQueue.current}
-                    </h1>
-
-                    {/* Next in Line */}
-                    <div className="mt-8 px-8 py-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-inner flex items-center gap-4">
-                        <span className="text-slate-500 text-2xl font-medium">
-                            Next in line:
-                        </span>
-                        <span className="text-slate-800 text-4xl font-bold">
-                            {labQueue.next}
-                        </span>
+                    <div>
+                        <h1 className="text-4xl font-black tracking-widest uppercase text-slate-900">
+                            {settings?.kiosk_title || "Gerona RHU"}
+                        </h1>
+                        <p className="text-2xl font-bold text-blue-700 tracking-widest uppercase mt-1">
+                            {settings?.monitor_title || "Now Serving"}
+                        </p>
                     </div>
                 </div>
-
-                {/* Footer Message */}
-                <div className="p-6 bg-slate-800 text-center">
-                    <p className="text-white text-2xl font-medium tracking-wide">
-                        {settings.lab.footerMsg}
-                    </p>
-                </div>
-            </div>
-
-            {/* X-RAY SECTION */}
-            <div className="flex-1 flex flex-col relative bg-white">
-                {/* Header */}
-                <div
-                    className={`p-8 flex items-center justify-center gap-4 ${settings.xray.colorBg} border-b ${settings.xray.colorBorder}`}
-                >
-                    <Icon
-                        icon={settings.xray.icon}
-                        className={`w-14 h-14 ${settings.xray.colorText}`}
-                    />
-                    <h2
-                        className={`text-4xl font-extrabold ${settings.xray.colorText} uppercase tracking-wider`}
-                    >
-                        {settings.xray.title}
-                    </h2>
-                </div>
-
-                {/* Main Display */}
-                <div className="flex-1 flex flex-col items-center justify-center p-8">
-                    <span className="text-slate-400 text-3xl font-bold uppercase tracking-widest mb-2">
-                        {settings.xray.statusText}
-                    </span>
-                    <h1 className="text-[14rem] font-black text-slate-800 leading-none tracking-tighter drop-shadow-sm">
-                        {xrayQueue.current}
-                    </h1>
-
-                    {/* Next in Line */}
-                    <div className="mt-8 px-8 py-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-inner flex items-center gap-4">
-                        <span className="text-slate-500 text-2xl font-medium">
-                            Next in line:
-                        </span>
-                        <span className="text-slate-800 text-4xl font-bold">
-                            {xrayQueue.next}
-                        </span>
+                <div className="text-right">
+                    <div className="text-4xl font-black tabular-nums tracking-widest text-slate-800">
+                        {new Date().toLocaleTimeString("en-US", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                        })}
+                    </div>
+                    <div className="text-xl font-bold text-slate-500 uppercase mt-1">
+                        {new Date().toLocaleDateString("en-US", {
+                            weekday: "long",
+                            month: "short",
+                            day: "numeric",
+                        })}
                     </div>
                 </div>
+            </header>
 
-                {/* Footer Message */}
-                <div className="p-6 bg-slate-800 text-center">
-                    <p className="text-white text-2xl font-medium tracking-wide">
-                        {settings.xray.footerMsg}
-                    </p>
-                </div>
+            {/* Dynamic Grid */}
+            <div className={`flex-1 grid ${gridCols} gap-8`}>
+                {services.map((service) => {
+                    const isFlashing = flashingServiceId === service.id;
+
+                    return (
+                        <div
+                            key={service.id}
+                            className="flex flex-col h-full gap-6"
+                        >
+                            {/* CURRENT TICKET BLOCK - Light Theme */}
+                            <div
+                                className={`
+                                flex-1 rounded-3xl p-8 flex flex-col items-center justify-center border-4 transition-all duration-300
+                                ${isFlashing ? "border-amber-400 bg-amber-50 scale-[1.02] shadow-[0_0_50px_rgba(251,191,36,0.5)]" : "border-slate-200 bg-white shadow-xl"}
+                            `}
+                            >
+                                <div
+                                    className={`p-6 rounded-full mb-6 ${service.color_theme} text-white shadow-md`}
+                                >
+                                    <Icon
+                                        icon={service.icon_string}
+                                        width="80"
+                                    />
+                                </div>
+                                <h2 className="text-4xl font-black uppercase tracking-widest mb-2 text-center leading-tight text-slate-800">
+                                    {service.service_name}
+                                </h2>
+                                <p className="text-2xl font-bold text-slate-500 uppercase tracking-widest mb-8">
+                                    {settings?.monitor_subtitle ||
+                                        "Proceed to desk"}
+                                </p>
+
+                                <div
+                                    className={`
+                                    text-[9rem] leading-none font-black tabular-nums tracking-tighter
+                                    ${isFlashing ? "text-amber-500 animate-pulse" : "text-slate-900"}
+                                `}
+                                >
+                                    {service.current_ticket}
+                                </div>
+                            </div>
+
+                            {/* WAITING LIST BLOCK - Light Theme */}
+                            <div className="bg-white rounded-3xl p-8 border-2 border-slate-200 shadow-md">
+                                <h3 className="text-2xl font-black text-slate-400 uppercase tracking-widest mb-6 border-b-2 border-slate-100 pb-4">
+                                    {settings?.monitor_waiting_title ||
+                                        "Next in line"}
+                                </h3>
+                                <div className="flex flex-wrap gap-4">
+                                    {service.next_tickets &&
+                                    service.next_tickets.length > 0 ? (
+                                        service.next_tickets.map(
+                                            (ticket, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="bg-slate-100 border border-slate-300 px-6 py-4 rounded-xl text-4xl font-black tabular-nums text-slate-700 shadow-sm"
+                                                >
+                                                    {ticket}
+                                                </div>
+                                            ),
+                                        )
+                                    ) : (
+                                        <div className="text-2xl font-bold text-slate-400 uppercase py-4">
+                                            No one waiting
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
-
-            {/* Lottie Overlay */}
-            {isAnimating && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50 bg-white/50 backdrop-blur-sm transition-all duration-300">
-                    {/* Lottie animation will go here */}
-                </div>
-            )}
         </div>
     );
 }

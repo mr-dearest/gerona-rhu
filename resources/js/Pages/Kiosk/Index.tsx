@@ -2,14 +2,15 @@ import React, { useState } from "react";
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
 import axios from "axios";
-import { ServiceSetting } from "@/types";
+import { ServiceSetting, SystemSetting } from "@/types";
 import PortalModal from "@/Components/PortalModal";
 
 interface KioskProps {
     services: ServiceSetting[];
+    system_settings?: SystemSetting;
 }
 
-export default function Kiosk({ services }: KioskProps) {
+export default function Kiosk({ services = [], system_settings }: KioskProps) {
     const [isProcessing, setIsProcessing] = useState(false);
 
     const handleQueueRequest = async (serviceId: number) => {
@@ -42,17 +43,28 @@ export default function Kiosk({ services }: KioskProps) {
         }
     };
 
+    // Determine the logo path, falling back to a default if none is uploaded
+    const logoUrl = system_settings?.logo_path
+        ? `/storage/${system_settings.logo_path}`
+        : "/images/RHULogo.png";
+
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-6">
             <Head title="RHU Kiosk" />
 
             {/* Header */}
             <div className="text-center mb-12">
+                <img
+                    src={logoUrl}
+                    alt="RHU Logo"
+                    className="h-32 w-auto mx-auto mb-6 object-contain drop-shadow-md"
+                />
                 <h1 className="text-4xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter">
-                    Gerona Rural Health Unit
+                    {system_settings?.kiosk_title || "Gerona Rural Health Unit"}
                 </h1>
                 <p className="text-xl md:text-2xl font-bold text-slate-600 mt-4 uppercase tracking-widest">
-                    Please select your service
+                    {system_settings?.kiosk_subtitle ||
+                        "Please select your service"}
                 </p>
             </div>
 

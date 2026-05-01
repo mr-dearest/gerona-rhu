@@ -6,6 +6,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\QueueExport;
 use App\Models\QueueTicket;
 use App\Models\ServiceSetting;
+use App\Models\SystemSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -13,24 +14,19 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
-    /**
-     * Render the Main Admin Dashboard.
-     */
     public function index()
     {
-        // Fetch dynamic settings to pass to the frontend
-        $settings = ServiceSetting::all()->keyBy('department');
+        $settings = ServiceSetting::all()->keyBy('name');
 
-        // Fetch the active and upcoming tickets for Laboratory
-        // Added orderBy updated_at to ensure we get the most recently called ticket
-        $labCurrent = QueueTicket::where('department', 'laboratory')->where('status', 'called')->orderBy('updated_at', 'desc')->first();
-        $labNext = QueueTicket::where('department', 'laboratory')->where('status', 'waiting')->oldest()->first();
-        $labWaitingCount = QueueTicket::where('department', 'laboratory')->where('status', 'waiting')->count();
+        // Note: You will want to make this dynamic later, but leaving it as-is
+        // to not break your current Dashboard layout until we update that page!
+        $labCurrent = QueueTicket::where('department', 'Laboratory')->where('status', 'called')->orderBy('updated_at', 'desc')->first();
+        $labNext = QueueTicket::where('department', 'Laboratory')->where('status', 'waiting')->oldest()->first();
+        $labWaitingCount = QueueTicket::where('department', 'Laboratory')->where('status', 'waiting')->count();
 
-        // Fetch the active and upcoming tickets for X-Ray
-        $xrayCurrent = QueueTicket::where('department', 'xray')->where('status', 'called')->orderBy('updated_at', 'desc')->first();
-        $xrayNext = QueueTicket::where('department', 'xray')->where('status', 'waiting')->oldest()->first();
-        $xrayWaitingCount = QueueTicket::where('department', 'xray')->where('status', 'waiting')->count();
+        $xrayCurrent = QueueTicket::where('department', 'X-Ray')->where('status', 'called')->orderBy('updated_at', 'desc')->first();
+        $xrayNext = QueueTicket::where('department', 'X-Ray')->where('status', 'waiting')->oldest()->first();
+        $xrayWaitingCount = QueueTicket::where('department', 'X-Ray')->where('status', 'waiting')->count();
 
         return Inertia::render('Dashboard', [
             'settings' => $settings,
@@ -50,42 +46,35 @@ class AdminController extends Controller
     }
 
     /**
-     * Render the Queue Control Panel (Used by Staff & Admin)
+     * Render the Queue Control Panel (Dynamic)
      */
     public function queueControl()
     {
-        // Fetch current state to pass to the React view
-        $labCurrent = QueueTicket::where('department', 'laboratory')->where('status', 'called')->orderBy('updated_at', 'desc')->first();
-        $labNext = QueueTicket::where('department', 'laboratory')->where('status', 'waiting')->oldest()->first();
+        // 1. Get active services for the tabs
+        $services = ServiceSetting::where('is_active', true)->get();
 
-        $xrayCurrent = QueueTicket::where('department', 'xray')->where('status', 'called')->orderBy('updated_at', 'desc')->first();
-        $xrayNext = QueueTicket::where('department', 'xray')->where('status', 'waiting')->oldest()->first();
+        // 2. Get all tickets for TODAY that are either waiting or currently being called
+        $tickets = QueueTicket::whereDate('created_at', today())
+            ->whereIn('status', ['waiting', 'called'])
+            ->orderBy('id', 'asc')
+            ->get();
 
         return Inertia::render('QueueControl', [
-            'lab' => [
-                'current' => $labCurrent ? $labCurrent->ticket_number : '---',
-                'next' => $labNext ? $labNext->ticket_number : '---',
-                'current_id' => $labCurrent ? $labCurrent->id : null,
-            ],
-            'xray' => [
-                'current' => $xrayCurrent ? $xrayCurrent->ticket_number : '---',
-                'next' => $xrayNext ? $xrayNext->ticket_number : '---',
-                'current_id' => $xrayCurrent ? $xrayCurrent->id : null,
-            ]
+            'services' => $services,
+            'tickets' => $tickets
         ]);
     }
 
     /**
-     * Call the next patient in line.
-     * Secured with DB Transaction to prevent race conditions.
+     * Call the next patient in line (Dynamic)
      */
     public function callNext(Request $request)
     {
-        $validated = $request->validate([
-            'department' => 'required|in:laboratory,xray'
+        $request->validate([
+            'service_name' => 'required|string|exists:service_settings,name'
         ]);
 
-        $dept = $validated['department'];
+        $dept = $request->service_name;
 
         DB::transaction(function () use ($dept) {
             // 1. Mark the currently calling ticket as 'completed'
@@ -100,79 +89,88 @@ class AdminController extends Controller
                 ->first();
 
             if ($nextTicket) {
-                $nextTicket->update(['status' => 'called']);
+                $nextTicket->update(['status' => 'called', 'updated_at' => now()]);
             }
         });
 
-        // Inertia automatically re-renders the page with fresh data!
-        return back()->with('success', "Next patient called for " . ucfirst($dept) . ".");
+        return back()->with('success', "Next patient called.");
     }
 
-    /**
-     * Skip a patient (No-show).
-     */
     public function skip(Request $request)
     {
-        $request->validate(['ticket_id' => 'required|exists:queue_tickets,id']);
-
-        QueueTicket::where('id', $request->ticket_id)
-            ->update(['status' => 'skipped']);
-
-        return back()->with('success', 'Patient skipped.');
+        $request->validate(['id' => 'required|exists:queue_tickets,id']);
+        QueueTicket::where('id', $request->id)->update(['status' => 'skipped']);
+        return back();
     }
 
-    /**
-     * Recall a patient (ping the monitor again).
-     */
+    public function complete(Request $request)
+    {
+        $request->validate(['id' => 'required|exists:queue_tickets,id']);
+        QueueTicket::where('id', $request->id)->update(['status' => 'completed']);
+        return back();
+    }
+
     public function recall(Request $request)
     {
-        $request->validate(['ticket_id' => 'required|exists:queue_tickets,id']);
-
-        // "Touching" the record updates the `updated_at` timestamp.
-        // If your monitor relies on updated_at to trigger animations/sounds, this will do it.
-        QueueTicket::where('id', $request->ticket_id)->touch();
-
+        $request->validate(['id' => 'required|exists:queue_tickets,id']);
+        QueueTicket::where('id', $request->id)->touch();
         return back()->with('success', 'Patient recalled.');
     }
 
-    /**
-     * Reset the queue and download the Excel report.
-     */
     public function resetAndExport()
     {
-        // 1. Grab ALL tickets from the database and save them to memory
         $tickets = QueueTicket::all();
 
         if ($tickets->isEmpty()) {
             return back()->with('error', 'No tickets to export.');
         }
 
-        // 2. WIPE THE DATABASE!
-        // truncate() deletes everything AND resets the auto-increment IDs back to 1
         QueueTicket::truncate();
 
-        // 3. Generate the file name with today's date
         $filename = 'RHU_Queue_Report_' . now()->format('Y_m_d') . '.xlsx';
-
-        // 4. Send the Excel file to the browser
         return Excel::download(new QueueExport($tickets), $filename);
     }
-    /**
-     * Render the Settings Page.
-     */
+
     public function settings()
     {
-        // Fetch all services to pass to the React frontend
+        $systemSettings = SystemSetting::firstOrCreate(['id' => 1]);
         $services = ServiceSetting::all();
 
         return Inertia::render('Admin/Settings', [
+            'system_settings' => $systemSettings,
             'services' => $services
         ]);
     }
 
-    /**
-     * Update the Service Settings.
-     */
+    public function updateSystemSettings(Request $request)
+    {
+        $request->validate([
+            'kiosk_title' => 'required|string|max:255',
+            'kiosk_subtitle' => 'required|string|max:255',
+            'monitor_title' => 'required|string|max:255',
+            'monitor_subtitle' => 'required|string|max:255',
+            'monitor_waiting_title' => 'required|string|max:255',
+            'logo' => 'nullable|image|max:2048', // Max 2MB
+        ]);
+
+        $settings = SystemSetting::firstOrCreate(['id' => 1]);
+        $data = $request->except('logo');
+
+        if ($request->hasFile('logo')) {
+            // Delete old logo if it exists
+            if ($settings->logo_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($settings->logo_path);
+            }
+            // Store new logo
+            $path = $request->file('logo')->store('logos', 'public');
+            $data['logo_path'] = $path;
+        }
+
+        $settings->update($data);
+
+        return back()->with('success', 'System settings updated.');
+    }
+
     public function updateSettings(Request $request, $id)
     {
         $request->validate([
@@ -187,27 +185,20 @@ class AdminController extends Controller
 
         return back()->with('success', 'Settings updated successfully.');
     }
-    /**
-     * Render the Reports UI.
-     */
+
     public function reports()
     {
         return Inertia::render('Admin/Reports');
     }
 
-    /**
-     * Handle the filtered Export request (Non-destructive)
-     */
     public function exportFiltered(Request $request)
     {
         $query = QueueTicket::query();
 
-        // 1. Filter by Department
         if ($request->filled('department') && $request->department !== 'all') {
             $query->where('department', $request->department);
         }
 
-        // 2. Filter by Date
         if ($request->filled('date_filter')) {
             if ($request->date_filter === 'today') {
                 $query->whereDate('created_at', today());
@@ -217,7 +208,6 @@ class AdminController extends Controller
                 $query->whereMonth('created_at', now()->month)
                     ->whereYear('created_at', now()->year);
             }
-            // If 'all', we don't apply any date constraints
         }
 
         $tickets = $query->orderBy('created_at', 'desc')->get();
@@ -226,7 +216,6 @@ class AdminController extends Controller
             return back()->with('error', 'No records found for the selected filters.');
         }
 
-        // Generate dynamic filename
         $deptName = $request->department === 'all' ? 'All_Depts' : ucfirst($request->department);
         $dateName = ucfirst($request->date_filter ?? 'All_Time');
         $filename = "RHU_{$deptName}_{$dateName}_Report_" . now()->format('Y_m_d_His') . ".xlsx";

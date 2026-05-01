@@ -23,3 +23,13 @@ export interface ServiceSetting {
     created_at?: string;
     updated_at?: string;
 }
+
+export interface SystemSetting {
+    id: number;
+    kiosk_title: string;
+    kiosk_subtitle: string;
+    monitor_title: string;
+    monitor_subtitle: string;
+    monitor_waiting_title: string;
+    logo_path: string | null;
+}

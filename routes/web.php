@@ -5,6 +5,7 @@ use App\Http\Controllers\QueueController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\UserController;
 use App\Models\ServiceSetting;
+use App\Models\SystemSetting;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -22,13 +23,16 @@ Route::get('/', function () {
     ]);
 });
 
-// Kiosk Screen (Electron App)
 Route::get('/kiosk', function () {
+    // firstOrCreate will create row ID 1 with defaults if it doesn't exist
+    $systemSettings = SystemSetting::firstOrCreate(['id' => 1]);
+
     $services = ServiceSetting::where('is_active', true)
         ->select('id', 'name', 'icon_string', 'color_theme')
         ->get();
 
     return Inertia::render('Kiosk/Index', [
+        'system_settings' => $systemSettings,
         'services' => $services
     ]);
 })->name('kiosk');
@@ -74,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Settings Routes
         Route::get('/admin/settings', [AdminController::class, 'settings'])->name('admin.settings');
         Route::post('/admin/settings', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
+        Route::post('/admin/system-settings', [AdminController::class, 'updateSystemSettings'])->name('admin.system_settings.update');
 
         // User Management Routes (Note the {user} parameter here for Route Model Binding)
         Route::get('/admin/users', [UserController::class, 'index'])->name('users.index');
