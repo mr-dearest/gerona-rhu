@@ -194,4 +194,50 @@ class AdminController extends Controller
 
         return back()->with('success', ucfirst($validated['department']) . ' settings updated successfully!');
     }
+    /**
+     * Render the Reports UI.
+     */
+    public function reports()
+    {
+        return Inertia::render('Admin/Reports');
+    }
+
+    /**
+     * Handle the filtered Export request (Non-destructive)
+     */
+    public function exportFiltered(Request $request)
+    {
+        $query = QueueTicket::query();
+
+        // 1. Filter by Department
+        if ($request->filled('department') && $request->department !== 'all') {
+            $query->where('department', $request->department);
+        }
+
+        // 2. Filter by Date
+        if ($request->filled('date_filter')) {
+            if ($request->date_filter === 'today') {
+                $query->whereDate('created_at', today());
+            } elseif ($request->date_filter === 'week') {
+                $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+            } elseif ($request->date_filter === 'month') {
+                $query->whereMonth('created_at', now()->month)
+                    ->whereYear('created_at', now()->year);
+            }
+            // If 'all', we don't apply any date constraints
+        }
+
+        $tickets = $query->orderBy('created_at', 'desc')->get();
+
+        if ($tickets->isEmpty()) {
+            return back()->with('error', 'No records found for the selected filters.');
+        }
+
+        // Generate dynamic filename
+        $deptName = $request->department === 'all' ? 'All_Depts' : ucfirst($request->department);
+        $dateName = ucfirst($request->date_filter ?? 'All_Time');
+        $filename = "RHU_{$deptName}_{$dateName}_Report_" . now()->format('Y_m_d_His') . ".xlsx";
+
+        return Excel::download(new QueueExport($tickets), $filename);
+    }
 }
