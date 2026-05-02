@@ -21,13 +21,13 @@ export default function Monitor() {
 
     useEffect(() => {
         chimeRef.current = new Audio("/audio/chime.mp3");
+
         fetchMonitorData();
 
         const dataInterval = setInterval(() => {
             fetchMonitorData();
         }, 3000);
 
-        // Clock tick for the header
         const clockInterval = setInterval(() => {
             setCurrentTime(new Date());
         }, 1000);
@@ -56,10 +56,12 @@ export default function Monitor() {
                     chimeRef.current.currentTime = 0;
                     chimeRef.current
                         .play()
-                        .catch((e) => console.log("Audio play blocked", e));
+                        .catch((e) => console.log("Audio blocked", e));
                 }
 
-                setTimeout(() => setFlashingServiceId(null), 5000);
+                setTimeout(() => {
+                    setFlashingServiceId(null);
+                }, 5000);
             }
 
             previousTimestamps.current[service.id] = currTime;
@@ -68,7 +70,7 @@ export default function Monitor() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-800 text-3xl font-black animate-pulse">
+            <div className="min-h-screen bg-slate-100 flex items-center justify-center text-4xl font-black text-slate-900 animate-pulse">
                 Loading Monitor...
             </div>
         );
@@ -81,116 +83,133 @@ export default function Monitor() {
               ? "grid-cols-2"
               : "grid-cols-3";
 
-    // RHULogo Fallback
     const logoUrl = settings?.logo_path
         ? `/storage/${settings.logo_path}`
         : "/images/RHULogo.png";
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 p-6 flex flex-col overflow-hidden">
+        <div className="min-h-screen bg-slate-100 text-slate-900 p-6 flex flex-col overflow-hidden">
             <Head title="Queue Monitor" />
 
-            <header className="flex justify-between items-center py-4 px-8 bg-white rounded-2xl shadow-sm border border-slate-200 mb-8">
-                <div className="flex items-center gap-6">
-                    <img
-                        src={logoUrl}
-                        alt="Logo"
-                        className="h-20 w-auto object-contain"
-                    />
-                    <div>
-                        <h1 className="text-4xl font-black tracking-widest uppercase text-slate-900">
-                            {settings?.kiosk_title || "Gerona RHU"}
-                        </h1>
-                        <p className="text-2xl font-bold text-blue-700 tracking-widest uppercase mt-1">
-                            {settings?.monitor_title || "Now Serving"}
-                        </p>
+            {/* =========================
+                HEADER
+            ========================= */}
+            <header className="bg-white border border-slate-200 rounded-2xl shadow-sm px-8 py-5 mb-6">
+                <div className="flex items-center justify-between gap-6">
+                    {/* Left */}
+                    <div className="flex items-center gap-5">
+                        <img
+                            src={logoUrl}
+                            alt="Logo"
+                            className="h-16 w-auto object-contain"
+                        />
+
+                        <div>
+                            <h1 className="text-3xl font-black tracking-wide text-slate-950 uppercase">
+                                {settings?.kiosk_title || "Gerona RHU"}
+                            </h1>
+
+                            <p className="text-lg font-bold uppercase tracking-wider text-emerald-700 mt-1">
+                                {settings?.monitor_title || "Now Serving"}
+                            </p>
+                        </div>
                     </div>
-                </div>
-                <div className="text-right">
-                    {/* Timezone locked to Asia/Manila */}
-                    <div className="text-4xl font-black tabular-nums tracking-widest text-slate-800">
-                        {currentTime.toLocaleTimeString("en-US", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            timeZone: "Asia/Manila",
-                        })}
-                    </div>
-                    <div className="text-xl font-bold text-slate-500 uppercase mt-1">
-                        {currentTime.toLocaleDateString("en-US", {
-                            weekday: "long",
-                            month: "short",
-                            day: "numeric",
-                            timeZone: "Asia/Manila",
-                        })}
+
+                    {/* Right */}
+                    <div className="text-right">
+                        <div className="text-4xl font-black tabular-nums text-slate-950">
+                            {currentTime.toLocaleTimeString("en-US", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                timeZone: "Asia/Manila",
+                            })}
+                        </div>
+
+                        <div className="text-lg font-bold uppercase tracking-wide text-slate-500 mt-1">
+                            {currentTime.toLocaleDateString("en-US", {
+                                weekday: "long",
+                                month: "short",
+                                day: "numeric",
+                                timeZone: "Asia/Manila",
+                            })}
+                        </div>
                     </div>
                 </div>
             </header>
 
-            <div className={`flex-1 grid ${gridCols} gap-8`}>
+            {/* =========================
+                SERVICE PANELS
+            ========================= */}
+            <div className={`flex-1 grid ${gridCols} gap-6`}>
                 {services.map((service) => {
                     const isFlashing = flashingServiceId === service.id;
 
                     return (
                         <div
                             key={service.id}
-                            className="flex flex-col h-full gap-6"
+                            className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col"
                         >
+                            {/* TOP PANEL */}
                             <div
-                                className={`
-                                flex-1 rounded-3xl p-8 flex flex-col items-center justify-center border-4 transition-all duration-300
-                                ${isFlashing ? "border-amber-400 bg-amber-50 scale-[1.02] shadow-[0_0_50px_rgba(251,191,36,0.5)]" : "border-slate-200 bg-white shadow-xl"}
-                            `}
+                                className={`flex-1 px-8 py-8 flex flex-col items-center justify-center transition-all duration-300 ${
+                                    isFlashing ? "bg-amber-50" : "bg-white"
+                                }`}
                             >
                                 <div
-                                    className={`p-6 rounded-full mb-6 ${service.color_theme} text-white shadow-md`}
+                                    className={`mb-5 p-5 rounded-full ${service.color_theme} text-white shadow-sm`}
                                 >
                                     <Icon
                                         icon={service.icon_string}
-                                        width="80"
+                                        width="64"
                                     />
                                 </div>
-                                <h2 className="text-4xl font-black uppercase tracking-widest mb-2 text-center leading-tight text-slate-800">
+
+                                <h2 className="text-3xl font-black uppercase tracking-wide text-slate-900 text-center leading-tight">
                                     {service.service_name}
                                 </h2>
-                                <p className="text-2xl font-bold text-slate-500 uppercase tracking-widest mb-8">
+
+                                <p className="text-lg font-bold uppercase tracking-wide text-slate-500 mt-2">
                                     {settings?.monitor_subtitle ||
                                         "Proceed to desk"}
                                 </p>
 
                                 <div
-                                    className={`
-                                    text-[9rem] leading-none font-black tabular-nums tracking-tighter
-                                    ${isFlashing ? "text-amber-500 animate-pulse" : "text-slate-900"}
-                                `}
+                                    className={`mt-6 text-[8rem] lg:text-[9rem] leading-none font-black tabular-nums tracking-tight ${
+                                        isFlashing
+                                            ? "text-amber-500 animate-pulse"
+                                            : "text-slate-950"
+                                    }`}
                                 >
                                     {service.current_ticket}
                                 </div>
                             </div>
 
-                            <div className="bg-white rounded-3xl p-8 border-2 border-slate-200 shadow-md">
-                                <h3 className="text-2xl font-black text-slate-400 uppercase tracking-widest mb-6 border-b-2 border-slate-100 pb-4">
+                            {/* WAITING PANEL */}
+                            <div className="border-t border-slate-200 px-6 py-5 bg-slate-50">
+                                <h3 className="text-center text-base font-black uppercase tracking-widest text-slate-500 mb-4">
                                     {settings?.monitor_waiting_title ||
-                                        "Next in line"}
+                                        "Next in Line"}
                                 </h3>
-                                <div className="flex flex-wrap gap-4">
-                                    {service.next_tickets &&
-                                    service.next_tickets.length > 0 ? (
-                                        service.next_tickets.map(
+
+                                {service.next_tickets &&
+                                service.next_tickets.length > 0 ? (
+                                    <div className="flex flex-wrap justify-center gap-3">
+                                        {service.next_tickets.map(
                                             (ticket, i) => (
                                                 <div
                                                     key={i}
-                                                    className="bg-slate-100 border border-slate-300 px-6 py-4 rounded-xl text-4xl font-black tabular-nums text-slate-700 shadow-sm"
+                                                    className="px-5 py-3 rounded-xl bg-white border border-slate-300 text-3xl font-black tabular-nums text-slate-800 shadow-sm"
                                                 >
                                                     {ticket}
                                                 </div>
                                             ),
-                                        )
-                                    ) : (
-                                        <div className="text-2xl font-bold text-slate-400 uppercase py-4">
-                                            No one waiting
-                                        </div>
-                                    )}
-                                </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="text-center text-xl font-bold uppercase text-slate-400 py-2">
+                                        No one waiting
+                                    </div>
+                                )}
                             </div>
                         </div>
                     );

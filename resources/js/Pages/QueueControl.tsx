@@ -23,35 +23,36 @@ export default function QueueControl({
     tickets = [],
     errors = {},
 }: Props) {
-    // Safely default to the first available service, if any exist
     const [activeService, setActiveService] = useState<string>("");
 
     useEffect(() => {
         if (services.length > 0 && !activeService) {
             setActiveService(services[0].name);
         }
-    }, [services]);
+    }, [services, activeService]);
 
-    // Handle Unauthorized / Unassigned State
     if (services.length === 0) {
         return (
             <AuthenticatedLayout>
-                <Head title="Queue Control - Unassigned" />
-                <div className="py-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
-                        <Icon
-                            icon="solar:shield-warning-bold-duotone"
-                            width="80"
-                            className="mx-auto text-amber-500 mb-6"
-                        />
-                        <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">
-                            No Active Department
-                        </h2>
-                        <p className="text-lg text-slate-500 font-medium mt-3">
-                            You currently do not have a department assigned to
-                            your account, or your department is closed for the
-                            day. Please contact the administrator.
-                        </p>
+                <Head title="Queue Control" />
+
+                <div className="py-10">
+                    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-10 text-center">
+                            <Icon
+                                icon="solar:shield-warning-bold-duotone"
+                                width="72"
+                                className="mx-auto text-amber-500 mb-5"
+                            />
+
+                            <h2 className="text-2xl font-black text-slate-900">
+                                No Active Department
+                            </h2>
+
+                            <p className="text-slate-600 mt-2 font-medium">
+                                Your account currently has no assigned service.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </AuthenticatedLayout>
@@ -61,8 +62,12 @@ export default function QueueControl({
     const serviceTickets = tickets.filter(
         (t) => t.department === activeService,
     );
+
     const currentlyServing = serviceTickets.find((t) => t.status === "called");
+
     const waitingList = serviceTickets.filter((t) => t.status === "waiting");
+
+    const activeServiceData = services.find((s) => s.name === activeService);
 
     const handleCallNext = () => {
         if (currentlyServing) {
@@ -71,6 +76,7 @@ export default function QueueControl({
             );
             return;
         }
+
         router.post(
             route("queue.callNext"),
             { service_name: activeService },
@@ -83,11 +89,7 @@ export default function QueueControl({
     };
 
     const handleSkip = (id: number) => {
-        if (
-            confirm(
-                "Are you sure you want to skip this patient? They will be removed from the active queue.",
-            )
-        ) {
+        if (confirm("Are you sure you want to skip this patient?")) {
             router.post(route("queue.skip"), { id }, { preserveScroll: true });
         }
     };
@@ -97,98 +99,108 @@ export default function QueueControl({
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <h2 className="font-semibold text-xl text-slate-800 leading-tight">
-                    Queue Operations
-                </h2>
-            }
-        >
+        <AuthenticatedLayout>
             <Head title="Queue Control" />
 
             <div className="py-8">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {errors.error && (
-                        <div className="bg-red-100 border-l-4 border-red-700 text-red-800 p-4 rounded shadow-sm flex items-center gap-3">
-                            <Icon icon="solar:danger-circle-bold" width="24" />
-                            <p className="font-bold">{errors.error}</p>
+                        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-800 font-semibold flex items-center gap-3">
+                            <Icon icon="solar:danger-circle-bold" width="22" />
+                            {errors.error}
                         </div>
                     )}
 
-                    {/* Only show tabs if there is more than 1 service (Admin View) */}
+                    {/* SERVICE TABS */}
                     {services.length > 1 && (
-                        <div className="flex flex-wrap gap-2">
-                            {services.map((service) => (
-                                <button
-                                    key={service.id}
-                                    onClick={() =>
-                                        setActiveService(service.name)
-                                    }
-                                    className={`
-                                        px-6 py-3 rounded-t-lg font-black uppercase tracking-widest text-sm transition-colors border-b-4
-                                        ${
-                                            activeService === service.name
-                                                ? "bg-blue-900 text-white border-blue-600 shadow-md"
-                                                : "bg-white text-slate-500 border-transparent hover:bg-slate-100"
+                        <div className="flex flex-wrap justify-center gap-3 mb-6">
+                            {services.map((service) => {
+                                const active = activeService === service.name;
+
+                                return (
+                                    <button
+                                        key={service.id}
+                                        onClick={() =>
+                                            setActiveService(service.name)
                                         }
-                                    `}
-                                >
-                                    <div className="flex items-center gap-2">
+                                        className={`px-5 py-3 rounded-xl font-bold transition-all border flex items-center gap-2 ${
+                                            active
+                                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                                : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
+                                        }`}
+                                    >
                                         <Icon
                                             icon={service.icon_string}
                                             width="20"
                                         />
                                         {service.name}
-                                    </div>
-                                </button>
-                            ))}
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div className="lg:col-span-1 space-y-6">
-                            <div className="bg-white rounded-xl shadow-sm border-2 border-blue-900 overflow-hidden">
-                                <div className="bg-blue-900 text-white p-4 text-center">
-                                    <h3 className="font-black uppercase tracking-widest">
-                                        Currently Serving
-                                    </h3>
+                    {/* MAIN LAYOUT */}
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+                        {/* CURRENTLY SERVING */}
+                        <div className="xl:col-span-1 self-start">
+                            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div className="bg-emerald-700 text-white px-6 py-4">
+                                    <div className="flex items-center justify-center gap-3">
+                                        {activeServiceData && (
+                                            <Icon
+                                                icon={
+                                                    activeServiceData.icon_string
+                                                }
+                                                width="22"
+                                            />
+                                        )}
+
+                                        <span className="font-black uppercase tracking-wide">
+                                            Currently Serving
+                                        </span>
+                                    </div>
                                 </div>
 
-                                <div className="p-8 text-center bg-blue-50">
+                                <div className="p-8 bg-emerald-50 text-center">
                                     {currentlyServing ? (
                                         <>
-                                            <h1 className="text-6xl font-black text-blue-900 tabular-nums mb-6">
-                                                {currentlyServing.ticket_number}
-                                            </h1>
+                                            <div className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700 mb-2">
+                                                Active Ticket
+                                            </div>
 
-                                            <div className="flex flex-col gap-3">
+                                            <div className="text-6xl font-black tabular-nums text-emerald-900 leading-none">
+                                                {currentlyServing.ticket_number}
+                                            </div>
+
+                                            <div className="mt-8 space-y-3">
                                                 <button
                                                     onClick={() =>
                                                         handleComplete(
                                                             currentlyServing.id,
                                                         )
                                                     }
-                                                    className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black uppercase tracking-widest shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95"
+                                                    className="w-full h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center justify-center gap-2"
                                                 >
                                                     <Icon
                                                         icon="solar:check-circle-bold"
-                                                        width="24"
+                                                        width="20"
                                                     />
                                                     Complete
                                                 </button>
 
-                                                <div className="flex gap-3">
+                                                <div className="grid grid-cols-2 gap-3">
                                                     <button
                                                         onClick={() =>
                                                             handleRecall(
                                                                 currentlyServing.id,
                                                             )
                                                         }
-                                                        className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold uppercase tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-95"
+                                                        className="h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold flex items-center justify-center gap-2"
                                                     >
                                                         <Icon
                                                             icon="solar:bell-bing-bold"
-                                                            width="20"
+                                                            width="18"
                                                         />
                                                         Recall
                                                     </button>
@@ -199,42 +211,69 @@ export default function QueueControl({
                                                                 currentlyServing.id,
                                                             )
                                                         }
-                                                        className="flex-1 py-3 bg-slate-200 hover:bg-red-100 hover:text-red-800 text-slate-700 rounded-xl font-bold uppercase tracking-wide flex items-center justify-center gap-2 transition-all active:scale-95"
+                                                        className="h-11 rounded-xl bg-white border border-slate-300 hover:border-red-300 hover:text-red-700 text-slate-700 font-semibold flex items-center justify-center gap-2"
                                                     >
                                                         <Icon
                                                             icon="solar:skip-next-bold"
-                                                            width="20"
+                                                            width="18"
                                                         />
-                                                        No Show
+                                                        Skip
                                                     </button>
                                                 </div>
                                             </div>
                                         </>
                                     ) : (
-                                        <div className="py-12">
-                                            <Icon
-                                                icon="solar:user-id-linear"
-                                                width="64"
-                                                className="mx-auto text-blue-200 mb-4"
-                                            />
-                                            <p className="text-blue-900 font-bold uppercase tracking-widest text-xl">
-                                                Desk is Idle
-                                            </p>
+                                        <div className="py-8">
+                                            {activeServiceData && (
+                                                <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-white border border-emerald-200 flex items-center justify-center text-emerald-700">
+                                                    <Icon
+                                                        icon={
+                                                            activeServiceData.icon_string
+                                                        }
+                                                        width="30"
+                                                    />
+                                                </div>
+                                            )}
+
+                                            <div className="text-lg font-black text-emerald-900 uppercase">
+                                                Desk Idle
+                                            </div>
+
+                                            <div className="text-sm text-emerald-700 font-medium mt-1">
+                                                No patient currently called
+                                            </div>
                                         </div>
                                     )}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="lg:col-span-2">
-                            <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full">
-                                <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-                                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-wide">
-                                        Waiting List{" "}
-                                        <span className="bg-slate-200 text-slate-700 px-3 py-1 rounded-full text-sm ml-2">
-                                            {waitingList.length}
-                                        </span>
-                                    </h3>
+                        {/* WAITING LIST */}
+                        <div className="xl:col-span-2">
+                            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                    <div className="flex items-center gap-3">
+                                        {activeServiceData && (
+                                            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                                <Icon
+                                                    icon={
+                                                        activeServiceData.icon_string
+                                                    }
+                                                    width="20"
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div>
+                                            <div className="font-black text-slate-900">
+                                                {activeService}
+                                            </div>
+
+                                            <div className="text-sm text-slate-500 font-medium">
+                                                Waiting List
+                                            </div>
+                                        </div>
+                                    </div>
 
                                     <button
                                         onClick={handleCallNext}
@@ -242,50 +281,53 @@ export default function QueueControl({
                                             waitingList.length === 0 ||
                                             currentlyServing !== undefined
                                         }
-                                        className="w-full sm:w-auto px-8 py-3 bg-slate-900 text-white font-black uppercase tracking-widest rounded-xl hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center justify-center gap-2"
+                                        className="h-11 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold flex items-center justify-center gap-2"
                                     >
                                         <Icon
                                             icon="solar:volume-loud-bold"
-                                            width="20"
+                                            width="18"
                                         />
-                                        Call Next Patient
+                                        Call Next
                                     </button>
                                 </div>
 
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-sm text-left">
-                                        <thead className="bg-slate-100 text-slate-600 uppercase font-black tracking-wider">
-                                            <tr>
-                                                <th className="px-6 py-4 text-center w-24">
+                                    <table className="w-full min-w-[520px]">
+                                        <thead className="bg-slate-50 border-b border-slate-200">
+                                            <tr className="text-xs font-black uppercase tracking-wider text-slate-500">
+                                                <th className="px-6 py-4 text-center">
                                                     Order
                                                 </th>
                                                 <th className="px-6 py-4 text-center">
-                                                    Ticket Number
+                                                    Ticket
                                                 </th>
                                                 <th className="px-6 py-4 text-center">
-                                                    Time Issued
+                                                    Issued
                                                 </th>
                                             </tr>
                                         </thead>
+
                                         <tbody className="divide-y divide-slate-100">
                                             {waitingList.length > 0 ? (
                                                 waitingList.map(
                                                     (ticket, index) => (
                                                         <tr
                                                             key={ticket.id}
-                                                            className="hover:bg-slate-50 transition-colors"
+                                                            className="hover:bg-slate-50"
                                                         >
                                                             <td className="px-6 py-4 text-center font-bold text-slate-400">
                                                                 #{index + 1}
                                                             </td>
+
                                                             <td className="px-6 py-4 text-center">
-                                                                <span className="font-black text-lg text-slate-800 tracking-wide tabular-nums">
+                                                                <span className="font-black text-lg tabular-nums text-slate-900">
                                                                     {
                                                                         ticket.ticket_number
                                                                     }
                                                                 </span>
                                                             </td>
-                                                            <td className="px-6 py-4 text-center font-medium text-slate-500 tabular-nums">
+
+                                                            <td className="px-6 py-4 text-center text-slate-600 font-medium tabular-nums">
                                                                 {new Date(
                                                                     ticket.created_at,
                                                                 ).toLocaleTimeString(
@@ -303,11 +345,9 @@ export default function QueueControl({
                                                 <tr>
                                                     <td
                                                         colSpan={3}
-                                                        className="px-6 py-8 text-center text-slate-400 font-bold"
+                                                        className="px-6 py-10 text-center text-slate-400 font-semibold"
                                                     >
-                                                        No patients currently
-                                                        waiting for{" "}
-                                                        {activeService}.
+                                                        No patients waiting.
                                                     </td>
                                                 </tr>
                                             )}

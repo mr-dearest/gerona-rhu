@@ -14,7 +14,7 @@ function createWindow() {
         width: 1024,
         height: 768,
         autoHideMenuBar: true,
-        // Pointing to RHULogo.png
+        // Set the app icon to the new RHULogo[cite: 3]
         icon: path.join(app.getAppPath(), "public", "images", "RHULogo.png"),
         webPreferences: {
             nodeIntegration: false,
@@ -32,109 +32,103 @@ function createWindow() {
     });
 }
 
+// Ensure the print-ticket logic is self-contained to avoid "not defined" errors[cite: 3]
 ipcMain.on("print-ticket", (event, ticketData) => {
     if (!printWindow) {
         printWindow = new BrowserWindow({ show: false });
     }
 
+    // Updated template: Dynamic header, removed "Your Number", added "Displayed", and fixed scissor line[cite: 3]
     const receiptHTML = `
     <html>
       <head>
         <style>
           @page { margin: 0; }
           body {
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-family: 'Arial', sans-serif;
             text-align: center;
             margin: 0;
-            padding: 15px;
-            width: 80mm;
+            padding: 0 5mm;
+            width: 70mm;
             color: #000;
+            line-height: 1.0;
           }
           .header {
-            font-size: 20px;
+            text-align: left;
+            font-size: 13px;
             font-weight: 900;
             text-transform: uppercase;
-            margin-bottom: 5px;
-            border-bottom: 3px solid #000;
-            padding-bottom: 10px;
+            border-bottom: 1px solid #000;
+            padding: 4px 0 2px 0;
+            margin-bottom: 4px;
           }
           .dept {
-            font-size: 24px;
-            font-weight: bold;
-            margin-top: 10px;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-          }
-          .label {
             font-size: 16px;
             font-weight: bold;
             text-transform: uppercase;
-            margin-top: 20px;
+            margin-bottom: 4px;
           }
           .ticket {
-            font-size: 72px;
+            font-size: 42px;
             font-weight: 900;
-            margin: 10px 0;
+            margin: 5px 0;
             line-height: 1;
-            font-variant-numeric: tabular-nums;
           }
           .footer {
-            font-size: 14px;
-            margin-top: 20px;
-            border-top: 3px solid #000;
-            padding-top: 15px;
-            text-transform: uppercase;
-            font-weight: bold;
+            font-size: 9px;
+            margin-top: 4px;
+            border-top: 1px solid #000;
+            padding-top: 4px;
           }
           .date-row {
             display: flex;
             justify-content: space-between;
-            font-size: 14px;
-            font-weight: bold;
-            margin-bottom: 15px;
+            font-size: 9px;
+            margin-bottom: 4px;
+          }
+          .tagalog {
+            font-style: italic;
+            display: block;
+            margin-top: 2px;
           }
           .cut-line {
-            margin-top: 40px;
-            border-top: 2px dashed #000;
+            margin-top: 12px;
+            border-top: 1px dashed #000;
+            width: 100%;
             position: relative;
           }
-          .cut-text {
+          .scissor {
             position: absolute;
-            top: -9px;
-            left: 50%;
-            transform: translateX(-50%);
+            top: -10px;
+            left: 0;
             background: #fff;
-            padding: 0 5px;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 2px;
+            padding-right: 5px;
+            font-size: 14px;
           }
         </style>
       </head>
       <body>
-        <div class="header">Gerona<br/>Rural Health Unit</div>
+        <div class="header">${ticketData.rhu_name || "Gerona RHU II"}</div>
         <div class="dept">${ticketData.department}</div>
-
-        <div class="label">Your Number</div>
         <div class="ticket">${ticketData.ticket_number}</div>
-
         <div class="footer">
             <div class="date-row">
-                <!-- Timezone locked to Asia/Manila -->
                 <span>${new Date().toLocaleDateString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" })}</span>
                 <span>${new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Manila" })}</span>
             </div>
-            Please wait for your<br/>number to be called.
+            <div>
+              PLEASE WAIT FOR YOUR NUMBER TO BE DISPLAYED OR CALLED.
+              <span class="tagalog">Mangyaring maghintay na i-display o tawagin ang inyong numero.</span>
+            </div>
         </div>
-
         <div class="cut-line">
-            <span class="cut-text">✂ Cut Here ✂</span>
+            <span class="scissor">✂</span>
         </div>
       </body>
     </html>
-  `;
+    `;
 
+    // Load and print the ticket[cite: 3]
     printWindow.loadURL(
         `data:text/html;charset=utf-8,${encodeURIComponent(receiptHTML)}`,
     );

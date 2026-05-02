@@ -45,9 +45,12 @@ class QueueController extends Controller
             ]);
         });
 
+        // Update the return in generateTicket method
         return response()->json([
             'success' => true,
-            'ticket' => $ticket
+            'ticket' => $ticket,
+            // Pass the kiosk title from settings to the frontend
+            'settings' => \App\Models\SystemSetting::first(['kiosk_title'])
         ]);
     }
 

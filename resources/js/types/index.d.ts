@@ -1,8 +1,13 @@
+// resources/js/types/index.ts
+
 export interface User {
     id: number;
     name: string;
     email: string;
     email_verified_at?: string;
+
+    // ✅ REQUIRED FIX
+    role: "admin" | "staff" | string;
 }
 
 export type PageProps<
@@ -32,5 +37,7 @@ export interface SystemSetting {
     monitor_subtitle: string;
     monitor_waiting_title: string;
     logo_path: string | null;
+
+    // optional but safe
     show_logo?: boolean;
 }
