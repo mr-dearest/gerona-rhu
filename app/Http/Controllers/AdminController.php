@@ -172,22 +172,34 @@ class AdminController extends Controller
         return back()->with('success', 'Patient recalled.');
     }
 
+    // 1. UPDATE THIS METHOD (Remove the truncate logic)
     public function resetAndExport()
     {
-        $tickets = QueueTicket::with('service')->get();
+        $tickets = QueueTicket::with('service')->whereDate('created_at', today())->get();
 
         if ($tickets->isEmpty()) {
-            return back()->with('error', 'No tickets to export.');
+            return back()->with('error', 'No tickets today to export.');
         }
 
-        // Generate the download file in memory FIRST
         $filename = 'RHU_Queue_Report_' . now()->format('Y_m_d') . '.xlsx';
-        $download = Excel::download(new QueueExport($tickets), $filename);
+        return Excel::download(new QueueExport($tickets), $filename);
+        // Notice we removed QueueTicket::truncate(); The data is now safe for reports!
+    }
 
-        // Truncate only AFTER the data is safely held in memory
-        QueueTicket::truncate();
+    // 2. ADD THIS NEW METHOD (Allows creating 4th, 5th, infinite departments)
+    public function storeSettings(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255|unique:service_settings,name',
+            'letter_prefix' => 'required|string|max:2',
+            'icon_string' => 'required|string',
+            'color_theme' => 'required|string',
+            'is_active' => 'required|boolean',
+        ]);
 
-        return $download;
+        ServiceSetting::create($request->all());
+
+        return back()->with('success', 'New service department created successfully.');
     }
 
     public function settings()

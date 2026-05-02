@@ -55,20 +55,27 @@ class QueueController extends Controller
     /**
      * Fetch dynamic Monitor Data for Zustand Polling
      */
-    public function getMonitorData()
+    public function getMonitorData(Request $request)
     {
-        $activeServices = ServiceSetting::where('is_active', true)->get();
+        // Check if the URL requested a specific department (e.g., ?dept=Laboratory)
+        $targetDept = $request->query('dept');
+
+        $query = ServiceSetting::where('is_active', true);
+
+        if ($targetDept) {
+            $query->where('name', $targetDept);
+        }
+
+        $activeServices = $query->get();
         $systemSettings = SystemSetting::firstOrCreate(['id' => 1]);
         $queues = [];
 
         foreach ($activeServices as $service) {
-            // Updated to query by service_id
             $current = QueueTicket::where('service_id', $service->id)
                 ->where('status', 'called')
                 ->orderBy('updated_at', 'desc')
                 ->first();
 
-            // Updated to query by service_id
             $nextTickets = QueueTicket::where('service_id', $service->id)
                 ->where('status', 'waiting')
                 ->oldest()

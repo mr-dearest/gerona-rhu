@@ -79,6 +79,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Reports
         Route::get('/admin/reports', [AdminController::class, 'reports'])->name('admin.reports');
         Route::get('/admin/reports/export', [AdminController::class, 'exportFiltered'])->name('admin.reports.export');
+
+        Route::post('/admin/settings', [AdminController::class, 'storeSettings'])->name('admin.settings.store');
+
+        Route::delete('/admin/audit-logs/flush', [App\Http\Controllers\AuditLogController::class, 'flush'])->name('audit-logs.flush');
+        Route::get('/admin/audit-logs/export', [App\Http\Controllers\AuditLogController::class, 'export'])->name('audit-logs.export');
     });
 });
 

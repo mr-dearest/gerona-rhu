@@ -3,6 +3,7 @@ import { Head, useForm } from "@inertiajs/react";
 import { ServiceSetting, SystemSetting, PageProps } from "@/types";
 import ServiceAppearancePicker from "@/Components/ServiceAppearancePicker";
 import UnsavedChangesModal from "@/Components/UnsavedChangesModal";
+import Modal from "@/Components/Modal";
 import { Icon } from "@iconify/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Switch } from "@headlessui/react";
@@ -43,6 +44,7 @@ const ToggleSwitch = ({ label, checked, onChange }: ToggleSwitchProps) => (
 export default function Settings({ services = [], system_settings }: Props) {
     const initialService = services.length > 0 ? services[0] : null;
 
+    // --- State for Existing Services ---
     const [activeServiceId, setActiveServiceId] = useState<number>(
         initialService?.id || 0,
     );
@@ -52,6 +54,10 @@ export default function Settings({ services = [], system_settings }: Props) {
     );
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
+    // --- State for Adding New Service ---
+    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+    // Form for Updating Existing Service
     const { data, setData, put, processing, isDirty, reset, setDefaults } =
         useForm({
             name: initialService?.name || "",
@@ -62,6 +68,16 @@ export default function Settings({ services = [], system_settings }: Props) {
             is_active: !!initialService?.is_active,
         });
 
+    // Form for Creating New Service
+    const addForm = useForm({
+        name: "",
+        letter_prefix: "",
+        icon_string: "solar:health-bold-duotone",
+        color_theme: "bg-emerald-900",
+        is_active: true,
+    });
+
+    // Form for System Settings
     const systemForm = useForm({
         kiosk_title: system_settings?.kiosk_title || "Gerona Rural Health Unit",
         kiosk_subtitle:
@@ -87,6 +103,7 @@ export default function Settings({ services = [], system_settings }: Props) {
         }
     }, [system_settings, systemForm.data.remove_logo]);
 
+    // --- Tab Switching Logic ---
     const switchService = (id: number) => {
         const service = services.find((s) => s.id === id);
         if (service) {
@@ -121,7 +138,6 @@ export default function Settings({ services = [], system_settings }: Props) {
         }
     };
 
-    // NEW: Save and then automatically switch to the pending tab
     const handleSaveAndSwitch = () => {
         put(route("admin.settings.update", activeServiceId), {
             preserveScroll: true,
@@ -136,6 +152,7 @@ export default function Settings({ services = [], system_settings }: Props) {
         });
     };
 
+    // --- Form Submissions ---
     const submitService = (e: React.FormEvent) => {
         e.preventDefault();
         put(route("admin.settings.update", activeServiceId), {
@@ -156,6 +173,21 @@ export default function Settings({ services = [], system_settings }: Props) {
                 systemForm.reset("logo", "remove_logo");
             },
         });
+    };
+
+    const submitNewService = (e: React.FormEvent) => {
+        e.preventDefault();
+        addForm.post(route("admin.settings.store"), {
+            preserveScroll: true,
+            onSuccess: () => {
+                closeAddModal();
+            },
+        });
+    };
+
+    const closeAddModal = () => {
+        setIsAddModalOpen(false);
+        setTimeout(() => addForm.reset(), 300);
     };
 
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -425,6 +457,7 @@ export default function Settings({ services = [], system_settings }: Props) {
 
                     <div className="flex flex-col md:flex-row gap-6">
                         <div className="w-full md:w-56 shrink-0 space-y-1">
+                            {/* Department Tabs */}
                             {services.map((service) => (
                                 <button
                                     key={service.id}
@@ -455,8 +488,21 @@ export default function Settings({ services = [], system_settings }: Props) {
                                     </div>
                                 </button>
                             ))}
+
+                            {/* ADD NEW DEPARTMENT BUTTON */}
+                            <button
+                                onClick={() => setIsAddModalOpen(true)}
+                                className="w-full text-left px-3 py-2.5 rounded-lg font-black text-xs uppercase tracking-wider transition-all bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 mt-4 flex items-center justify-center gap-2 border-dashed shadow-sm active:scale-95"
+                            >
+                                <Icon
+                                    icon="solar:add-square-bold-duotone"
+                                    width="18"
+                                />
+                                Add Department
+                            </button>
                         </div>
 
+                        {/* ACTIVE DEPARTMENT EDIT FORM */}
                         <div className="flex-1 bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-100">
                             <form
                                 onSubmit={submitService}
@@ -493,7 +539,6 @@ export default function Settings({ services = [], system_settings }: Props) {
                                     </div>
                                 </div>
 
-                                {/* FIX: Added Ticket Prefix Input */}
                                 <div className="flex flex-col sm:flex-row gap-4 items-end">
                                     <div className="flex-1 w-full sm:w-1/2">
                                         <label className="block text-xs font-black text-slate-600 uppercase tracking-widest mb-1.5">
@@ -505,7 +550,7 @@ export default function Settings({ services = [], system_settings }: Props) {
                                             onChange={(e) =>
                                                 setData("name", e.target.value)
                                             }
-                                            className="w-full text-sm font-bold p-2 border-2 border-slate-300 rounded-lg focus:border-emerald-600 focus:ring-emerald-600 transition-colors h-[38px]"
+                                            className={`w-full text-sm font-bold p-2 border-2 rounded-lg transition-colors h-[38px] ${data.name ? "border-slate-300 focus:border-emerald-600 focus:ring-emerald-600" : "border-rose-300 bg-rose-50"}`}
                                             required
                                         />
                                     </div>
@@ -526,7 +571,7 @@ export default function Settings({ services = [], system_settings }: Props) {
                                                 )
                                             }
                                             maxLength={2}
-                                            className="w-full text-sm font-bold p-2 border-2 border-slate-300 rounded-lg focus:border-emerald-600 focus:ring-emerald-600 transition-colors h-[38px] uppercase"
+                                            className={`w-full text-sm font-bold p-2 border-2 rounded-lg transition-colors h-[38px] uppercase ${data.letter_prefix ? "border-slate-300 focus:border-emerald-600 focus:ring-emerald-600" : "border-rose-300 bg-rose-50"}`}
                                             required
                                         />
                                     </div>
@@ -558,6 +603,148 @@ export default function Settings({ services = [], system_settings }: Props) {
                     </div>
                 </div>
             </div>
+
+            {/* ADD NEW DEPARTMENT MODAL */}
+            <Modal show={isAddModalOpen} onClose={closeAddModal} maxWidth="2xl">
+                <div className="flex justify-between items-center bg-slate-900 px-6 py-4 rounded-t-xl border-b border-slate-700">
+                    <h3 className="text-white font-black text-sm uppercase tracking-widest flex items-center gap-2">
+                        <Icon
+                            icon="solar:add-square-bold"
+                            width="20"
+                            className="text-emerald-400"
+                        />
+                        Create New Department
+                    </h3>
+                    <button
+                        onClick={closeAddModal}
+                        className="text-slate-400 hover:text-white transition-colors"
+                    >
+                        <Icon icon="solar:close-circle-bold" width="24" />
+                    </button>
+                </div>
+
+                <div className="p-6 bg-slate-50">
+                    <form
+                        id="add-service-form"
+                        onSubmit={submitNewService}
+                        className="space-y-6"
+                    >
+                        <div className="flex items-center justify-center p-4 bg-slate-200/50 rounded-xl border border-slate-200 border-dashed">
+                            <div
+                                className={`relative overflow-hidden flex items-center p-4 rounded-2xl shadow-md transition-all w-full max-w-sm ${addForm.data.color_theme} text-white`}
+                            >
+                                <div className="bg-white/20 p-3 rounded-full mr-4 shrink-0 shadow-inner">
+                                    <Icon
+                                        icon={addForm.data.icon_string}
+                                        className="w-8 h-8"
+                                    />
+                                </div>
+                                <div className="text-left w-full">
+                                    <h2 className="text-xl font-black uppercase tracking-wide leading-tight truncate">
+                                        {addForm.data.name || "New Service"}
+                                    </h2>
+                                    <p className="text-xs font-bold text-white/80 mt-0.5 uppercase tracking-wider">
+                                        Tap here to get number
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-4">
+                            <div className="flex-1">
+                                <label className="block text-xs font-black text-slate-600 uppercase tracking-widest mb-1.5">
+                                    Display Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={addForm.data.name}
+                                    onChange={(e) =>
+                                        addForm.setData("name", e.target.value)
+                                    }
+                                    placeholder="e.g. Pharmacy"
+                                    className={`w-full text-sm font-bold p-2.5 border-2 rounded-lg transition-colors ${addForm.errors.name ? "border-rose-300 bg-rose-50" : "border-slate-300 focus:border-emerald-600"}`}
+                                    required
+                                />
+                                {addForm.errors.name && (
+                                    <p className="mt-1 text-xs font-bold text-rose-600">
+                                        {addForm.errors.name}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="w-full sm:w-32">
+                                <label
+                                    className="block text-xs font-black text-slate-600 uppercase tracking-widest mb-1.5"
+                                    title="Max 2 Characters"
+                                >
+                                    Prefix (e.g. PH)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={addForm.data.letter_prefix}
+                                    onChange={(e) =>
+                                        addForm.setData(
+                                            "letter_prefix",
+                                            e.target.value.toUpperCase(),
+                                        )
+                                    }
+                                    maxLength={2}
+                                    className={`w-full text-sm font-bold p-2.5 border-2 rounded-lg transition-colors uppercase ${addForm.errors.letter_prefix ? "border-rose-300 bg-rose-50" : "border-slate-300 focus:border-emerald-600"}`}
+                                    required
+                                />
+                                {addForm.errors.letter_prefix && (
+                                    <p className="mt-1 text-xs font-bold text-rose-600">
+                                        {addForm.errors.letter_prefix}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
+                            <ServiceAppearancePicker
+                                selectedColor={addForm.data.color_theme}
+                                onColorChange={(color) =>
+                                    addForm.setData("color_theme", color)
+                                }
+                                selectedIcon={addForm.data.icon_string}
+                                onIconChange={(icon) =>
+                                    addForm.setData("icon_string", icon)
+                                }
+                            />
+                        </div>
+                    </form>
+                </div>
+
+                <div className="bg-white border-t border-slate-200 px-6 py-4 flex justify-end gap-3 rounded-b-xl">
+                    <button
+                        onClick={closeAddModal}
+                        className="px-6 py-2.5 bg-slate-100 text-slate-600 hover:bg-slate-200 font-black text-[10px] uppercase tracking-widest rounded-lg transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        className="justify-center py-2.5 px-6 rounded-lg font-black text-[10px] uppercase tracking-widest flex items-center text-white bg-emerald-700 hover:bg-emerald-800 transition-all shadow-md active:scale-95 disabled:opacity-50"
+                        disabled={
+                            addForm.processing ||
+                            !addForm.data.name ||
+                            !addForm.data.letter_prefix
+                        }
+                        onClick={() => {
+                            (
+                                document.getElementById(
+                                    "add-service-form",
+                                ) as HTMLFormElement
+                            )?.requestSubmit();
+                        }}
+                    >
+                        <Icon
+                            icon="solar:diskette-bold"
+                            className="mr-2"
+                            width="16"
+                        />
+                        Save Department
+                    </button>
+                </div>
+            </Modal>
 
             <UnsavedChangesModal
                 show={showUnsavedModal}

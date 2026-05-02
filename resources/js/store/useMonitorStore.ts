@@ -26,7 +26,16 @@ export const useMonitorStore = create<MonitorStore>((set) => ({
 
     fetchMonitorData: async () => {
         try {
-            const response = await axios.get("/api/queue/monitor");
+            // Grab the ?dept= parameter from the URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const dept = urlParams.get("dept");
+
+            // Append it to the API call
+            const endpoint = dept
+                ? `/api/queue/monitor?dept=${encodeURIComponent(dept)}`
+                : "/api/queue/monitor";
+
+            const response = await axios.get(endpoint);
             set({
                 services: response.data.queues,
                 settings: response.data.settings,
