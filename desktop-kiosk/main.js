@@ -31,7 +31,6 @@ function createWindow() {
     });
 }
 
-// FIX: Prevent double-printing during hot-reloads by clearing old listeners first
 ipcMain.removeAllListeners("print-ticket");
 
 ipcMain.on("print-ticket", (event, ticketData) => {
@@ -39,7 +38,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
         printWindow = new BrowserWindow({ show: false });
     }
 
-    // ULTRA COMPACT LAYOUT
+    // SUPER COMPACT WITH 5MM SAFE MARGINS
     const receiptHTML = `
     <html>
       <head>
@@ -49,14 +48,14 @@ ipcMain.on("print-ticket", (event, ticketData) => {
             font-family: 'Arial', sans-serif;
             text-align: center;
             margin: 0;
-            padding: 0 4mm; /* Tightened horizontal leeway */
-            width: 70mm;
+            padding: 0 5mm; /* SAFE MARGINS TO PREVENT CUTOFF */
+            width: 70mm; /* Fits standard 80mm paper perfectly */
             color: #000;
-            line-height: 1; /* Maximum compression */
+            line-height: 1;
           }
           .header {
             text-align: left;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: 900;
             text-transform: uppercase;
             border-bottom: 1px solid #000;
@@ -64,47 +63,48 @@ ipcMain.on("print-ticket", (event, ticketData) => {
             margin-bottom: 2px;
           }
           .dept {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: bold;
             text-transform: uppercase;
-            margin-bottom: 2px;
+            margin-bottom: 0px;
           }
           .ticket {
-            font-size: 40px; /* Reduced to save height */
+            font-size: 40px;
             font-weight: 900;
             margin: 0;
             letter-spacing: -1px;
           }
           .footer {
-            margin-top: 2px;
             border-top: 1px solid #000;
             padding-top: 2px;
           }
           .date-row {
             display: flex;
             justify-content: space-between;
-            font-size: 8px; /* Extremely small but readable */
+            font-size: 8px;
             font-weight: bold;
             margin-bottom: 2px;
           }
           .msg {
-            font-size: 7px; /* Crushed the Please Wait text */
+            font-size: 8px;
             font-weight: bold;
             margin-top: 2px;
           }
           .tagalog {
             font-style: italic;
             display: block;
+            margin-top: 0px;
+            font-size: 7px;
           }
           .cut-line {
-            margin-top: 6px; /* Pulled the cut line way up */
+            margin-top: 8px;
             border-top: 1px dashed #000;
             width: 100%;
             position: relative;
           }
           .scissor {
             position: absolute;
-            top: -9px;
+            top: -8px;
             left: 0;
             background: #fff;
             padding-right: 4px;
@@ -113,9 +113,8 @@ ipcMain.on("print-ticket", (event, ticketData) => {
         </style>
       </head>
       <body>
-        <!-- Strictly Dynamic Title -->
-        <div class="header">${ticketData.rhu_name}</div>
-        <div class="dept">${ticketData.department}</div>
+        <div class="header">${ticketData.rhu_name || "GERONA RURAL HEALTH UNIT"}</div>
+        <div class="dept">${ticketData.department || ""}</div>
 
         <div class="ticket">${ticketData.ticket_number}</div>
 
@@ -125,7 +124,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
                 <span>${new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Manila" })}</span>
             </div>
             <div class="msg">
-              PLEASE WAIT FOR YOUR NUMBER TO BE DISPLAYED.<br/>
+              PLEASE WAIT FOR YOUR NUMBER TO BE CALLED.<br/>
               <span class="tagalog">Maghintay na matawag ang inyong numero.</span>
             </div>
         </div>
@@ -141,7 +140,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
         `data:text/html;charset=utf-8,${encodeURIComponent(receiptHTML)}`,
     );
 
-    printWindow.webContents.on("did-finish-load", () => {
+    printWindow.webContents.once("did-finish-load", () => {
         printWindow.webContents.print(
             { silent: true, printBackground: true },
             (success, failureReason) => {

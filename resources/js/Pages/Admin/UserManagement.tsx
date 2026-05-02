@@ -7,6 +7,7 @@ import InputLabel from "@/Components/InputLabel";
 import InputError from "@/Components/InputError";
 import { useState, useEffect, useRef, FormEventHandler } from "react";
 import ConfirmDeleteModal from "@/Components/ConfirmDeleteModal";
+import AuditLogTable from "@/Components/AuditLogTable";
 
 interface User {
     id: number;
@@ -254,7 +255,7 @@ export default function UserManagement({
         <AuthenticatedLayout>
             <Head title="System Users" />
 
-            <div className="py-6 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="py-6 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="relative w-full sm:w-auto">
                         <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-slate-400">
@@ -277,11 +278,11 @@ export default function UserManagement({
                 </div>
 
                 <div className="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-slate-200">
-                    <div className="bg-slate-50 border-b border-slate-200 px-6 py-4">
+                    <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-4">
                         <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                             <Icon
                                 icon="solar:users-group-two-rounded-bold-duotone"
-                                className="text-emerald-600"
+                                className="text-emerald-600 shrink-0"
                                 width="24"
                             />
                             System Accounts
@@ -291,10 +292,14 @@ export default function UserManagement({
                         <table className="w-full text-sm text-left whitespace-nowrap">
                             <thead className="text-[11px] text-slate-500 uppercase bg-white border-b-2 border-slate-200 font-black tracking-widest">
                                 <tr>
-                                    <th className="px-6 py-4">Name</th>
-                                    <th className="px-6 py-4">Username</th>
-                                    <th className="px-6 py-4">Role & Dept</th>
-                                    <th className="px-6 py-4 text-center">
+                                    <th className="px-4 sm:px-6 py-4">Name</th>
+                                    <th className="px-4 sm:px-6 py-4">
+                                        Username
+                                    </th>
+                                    <th className="px-4 sm:px-6 py-4">
+                                        Role & Dept
+                                    </th>
+                                    <th className="px-4 sm:px-6 py-4 text-center sm:text-right">
                                         Action
                                     </th>
                                 </tr>
@@ -304,7 +309,7 @@ export default function UserManagement({
                                     <tr>
                                         <td
                                             colSpan={4}
-                                            className="px-6 py-8 text-center text-slate-400 font-bold"
+                                            className="px-6 py-8 text-center text-slate-400 font-bold whitespace-normal"
                                         >
                                             No users found matching your search.
                                         </td>
@@ -315,33 +320,36 @@ export default function UserManagement({
                                             key={user.id}
                                             className="bg-white hover:bg-slate-50 transition-colors"
                                         >
-                                            <td className="px-6 py-4 font-black text-slate-800 text-base">
+                                            <td className="px-4 sm:px-6 py-4 font-black text-slate-800 text-sm sm:text-base">
                                                 {user.name}
                                             </td>
-                                            <td className="px-6 py-4 font-mono font-bold text-slate-500">
+                                            <td className="px-4 sm:px-6 py-4 font-mono font-bold text-slate-500 text-xs sm:text-sm">
                                                 {user.username}
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-2">
+                                            <td className="px-4 sm:px-6 py-4">
+                                                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                                                     <span
-                                                        className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${user.role === "admin" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}
+                                                        className={`inline-block w-fit px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${user.role === "admin" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}
                                                     >
                                                         {user.role}
                                                     </span>
                                                     {user.department && (
                                                         <span className="text-slate-500 font-bold text-xs">
-                                                            • {user.department}
+                                                            <span className="hidden sm:inline">
+                                                                •{" "}
+                                                            </span>
+                                                            {user.department}
                                                         </span>
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <div className="flex justify-center gap-2">
+                                            <td className="px-4 sm:px-6 py-4">
+                                                <div className="flex flex-col sm:flex-row justify-center sm:justify-end gap-2">
                                                     <button
                                                         onClick={() =>
                                                             openModal(user)
                                                         }
-                                                        className="bg-slate-100 text-slate-600 px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider flex items-center gap-1 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                                                        className="w-full sm:w-auto bg-slate-100 text-slate-600 px-3 py-2 sm:py-1.5 rounded text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
                                                     >
                                                         <Icon
                                                             icon="solar:pen-new-square-bold"
@@ -357,7 +365,7 @@ export default function UserManagement({
                                                                     user.id,
                                                                 )
                                                             }
-                                                            className="bg-rose-50 text-rose-600 px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider flex items-center gap-1 hover:bg-rose-600 hover:text-white transition-colors"
+                                                            className="w-full sm:w-auto bg-rose-50 text-rose-600 px-3 py-2 sm:py-1.5 rounded text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 hover:bg-rose-600 hover:text-white transition-colors"
                                                         >
                                                             <Icon
                                                                 icon="solar:trash-bin-trash-bold"
@@ -378,11 +386,13 @@ export default function UserManagement({
                 {users.links && users.links.length > 3 && (
                     <Pagination links={users.links} />
                 )}
+
+                <AuditLogTable auditLogs={auditLogs} />
             </div>
 
             <Modal show={isModalOpen} onClose={closeModal} maxWidth="xl">
-                <div className="flex justify-between items-center bg-slate-900 px-6 py-4 rounded-t-xl border-b border-slate-700">
-                    <h3 className="text-white font-black text-sm uppercase tracking-widest flex items-center gap-2">
+                <div className="flex justify-between items-center bg-slate-900 px-4 sm:px-6 py-4 rounded-t-xl border-b border-slate-700">
+                    <h3 className="text-white font-black text-xs sm:text-sm uppercase tracking-widest flex items-center gap-2">
                         <Icon
                             icon={
                                 editingUser
@@ -390,21 +400,21 @@ export default function UserManagement({
                                     : "solar:user-plus-bold"
                             }
                             width="20"
-                            className="text-emerald-400"
+                            className="text-emerald-400 shrink-0"
                         />
                         {editingUser ? "Edit User Account" : "Create New User"}
                     </h3>
                     <button
                         onClick={closeModal}
-                        className="text-slate-400 hover:text-white transition-colors"
+                        className="text-slate-400 hover:text-white transition-colors shrink-0"
                     >
                         <Icon icon="solar:close-circle-bold" width="24" />
                     </button>
                 </div>
 
-                <div className="p-6 bg-slate-50">
+                <div className="p-4 sm:p-6 bg-slate-50">
                     <form id="user-form" onSubmit={submit}>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                             <InputGroup
                                 id="name"
                                 label="Full Name"
@@ -431,7 +441,7 @@ export default function UserManagement({
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 items-start">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 items-start">
                             <div>
                                 <InputLabel
                                     htmlFor="role"
@@ -535,7 +545,7 @@ export default function UserManagement({
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="flex flex-col">
                                     <InputGroup
                                         id="password"
@@ -648,15 +658,15 @@ export default function UserManagement({
                     </form>
                 </div>
 
-                <div className="bg-white border-t border-slate-200 px-6 py-4 flex justify-end gap-3 rounded-b-xl">
+                <div className="bg-white border-t border-slate-200 px-4 sm:px-6 py-4 flex flex-col-reverse sm:flex-row justify-end gap-3 rounded-b-xl">
                     <button
                         onClick={closeModal}
-                        className="px-6 py-2.5 bg-slate-100 text-slate-600 hover:bg-slate-200 font-black text-[10px] uppercase tracking-widest rounded-lg transition-colors"
+                        className="w-full sm:w-auto px-6 py-3 sm:py-2.5 bg-slate-100 text-slate-600 hover:bg-slate-200 font-black text-[10px] uppercase tracking-widest rounded-lg transition-colors flex justify-center items-center"
                     >
                         Cancel
                     </button>
                     <button
-                        className={`justify-center py-2.5 px-6 rounded-lg font-black text-[10px] uppercase tracking-widest flex items-center text-white transition-all shadow-md ${!isFormValid || processing ? "opacity-50 cursor-not-allowed bg-emerald-400" : "bg-emerald-600 hover:bg-emerald-700 active:scale-95"}`}
+                        className={`w-full sm:w-auto justify-center py-3 sm:py-2.5 px-6 rounded-lg font-black text-[10px] uppercase tracking-widest flex items-center text-white transition-all shadow-md ${!isFormValid || processing ? "opacity-50 cursor-not-allowed bg-emerald-400" : "bg-emerald-600 hover:bg-emerald-700 active:scale-95"}`}
                         disabled={!isFormValid || processing}
                         onClick={() => {
                             (
