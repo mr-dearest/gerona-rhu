@@ -2,24 +2,24 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Setup paths for ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const SERVER_URL = "http://127.0.0.1:8000/kiosk";
 let mainWindow;
-let printWindow; // A hidden window just for formatting the receipt
+let printWindow;
 
 function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1024,
         height: 768,
         autoHideMenuBar: true,
-        icon: path.join(app.getAppPath(), "public", "logo.png"),
+        // Pointing to RHULogo.png
+        icon: path.join(app.getAppPath(), "public", "images", "RHULogo.png"),
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            preload: path.join(__dirname, "preload.cjs"), // Attach the bridge here
+            preload: path.join(__dirname, "preload.cjs"),
         },
     });
 
@@ -32,14 +32,11 @@ function createWindow() {
     });
 }
 
-// Listen for the print command from React
 ipcMain.on("print-ticket", (event, ticketData) => {
-    // Create a hidden window to render the receipt HTML
     if (!printWindow) {
         printWindow = new BrowserWindow({ show: false });
     }
 
-    // HTML Template tailored for an 80mm Thermal Printer
     const receiptHTML = `
     <html>
       <head>
@@ -50,8 +47,8 @@ ipcMain.on("print-ticket", (event, ticketData) => {
             text-align: center;
             margin: 0;
             padding: 15px;
-            width: 80mm; /* Updated to 80mm */
-            color: #000; /* Pure black for thermal printing */
+            width: 80mm;
+            color: #000;
           }
           .header {
             font-size: 20px;
@@ -75,7 +72,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
             margin-top: 20px;
           }
           .ticket {
-            font-size: 72px; /* Massive size for readability */
+            font-size: 72px;
             font-weight: 900;
             margin: 10px 0;
             line-height: 1;
@@ -124,8 +121,9 @@ ipcMain.on("print-ticket", (event, ticketData) => {
 
         <div class="footer">
             <div class="date-row">
-                <span>${new Date().toLocaleDateString("en-PH")}</span>
-                <span>${new Date().toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" })}</span>
+                <!-- Timezone locked to Asia/Manila -->
+                <span>${new Date().toLocaleDateString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" })}</span>
+                <span>${new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Manila" })}</span>
             </div>
             Please wait for your<br/>number to be called.
         </div>
@@ -137,12 +135,10 @@ ipcMain.on("print-ticket", (event, ticketData) => {
     </html>
   `;
 
-    // Load the HTML into the hidden window
     printWindow.loadURL(
         `data:text/html;charset=utf-8,${encodeURIComponent(receiptHTML)}`,
     );
 
-    // Once it loads, send it to the default printer silently
     printWindow.webContents.on("did-finish-load", () => {
         printWindow.webContents.print(
             { silent: true, printBackground: true },

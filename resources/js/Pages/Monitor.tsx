@@ -4,7 +4,6 @@ import { Icon } from "@iconify/react";
 import { useMonitorStore } from "@/store/useMonitorStore";
 
 export default function Monitor() {
-    // FIX 1: Default services to an empty array to prevent .length crashes
     const {
         services = [],
         settings,
@@ -15,6 +14,7 @@ export default function Monitor() {
     const [flashingServiceId, setFlashingServiceId] = useState<number | null>(
         null,
     );
+    const [currentTime, setCurrentTime] = useState(new Date());
 
     const previousTimestamps = useRef<Record<number, number | null>>({});
     const chimeRef = useRef<HTMLAudioElement | null>(null);
@@ -23,15 +23,22 @@ export default function Monitor() {
         chimeRef.current = new Audio("/audio/chime.mp3");
         fetchMonitorData();
 
-        const interval = setInterval(() => {
+        const dataInterval = setInterval(() => {
             fetchMonitorData();
         }, 3000);
 
-        return () => clearInterval(interval);
+        // Clock tick for the header
+        const clockInterval = setInterval(() => {
+            setCurrentTime(new Date());
+        }, 1000);
+
+        return () => {
+            clearInterval(dataInterval);
+            clearInterval(clockInterval);
+        };
     }, []);
 
     useEffect(() => {
-        // We also add a safe check here just in case services isn't an array yet
         if (!Array.isArray(services)) return;
 
         services.forEach((service) => {
@@ -67,7 +74,6 @@ export default function Monitor() {
         );
     }
 
-    // Now this is completely safe!
     const gridCols =
         services.length === 1
             ? "grid-cols-1"
@@ -75,7 +81,7 @@ export default function Monitor() {
               ? "grid-cols-2"
               : "grid-cols-3";
 
-    // Fallback logo if none is uploaded
+    // RHULogo Fallback
     const logoUrl = settings?.logo_path
         ? `/storage/${settings.logo_path}`
         : "/images/RHULogo.png";
@@ -84,7 +90,6 @@ export default function Monitor() {
         <div className="min-h-screen bg-slate-50 text-slate-900 p-6 flex flex-col overflow-hidden">
             <Head title="Queue Monitor" />
 
-            {/* Header - Light Theme */}
             <header className="flex justify-between items-center py-4 px-8 bg-white rounded-2xl shadow-sm border border-slate-200 mb-8">
                 <div className="flex items-center gap-6">
                     <img
@@ -102,23 +107,25 @@ export default function Monitor() {
                     </div>
                 </div>
                 <div className="text-right">
+                    {/* Timezone locked to Asia/Manila */}
                     <div className="text-4xl font-black tabular-nums tracking-widest text-slate-800">
-                        {new Date().toLocaleTimeString("en-US", {
+                        {currentTime.toLocaleTimeString("en-US", {
                             hour: "2-digit",
                             minute: "2-digit",
+                            timeZone: "Asia/Manila",
                         })}
                     </div>
                     <div className="text-xl font-bold text-slate-500 uppercase mt-1">
-                        {new Date().toLocaleDateString("en-US", {
+                        {currentTime.toLocaleDateString("en-US", {
                             weekday: "long",
                             month: "short",
                             day: "numeric",
+                            timeZone: "Asia/Manila",
                         })}
                     </div>
                 </div>
             </header>
 
-            {/* Dynamic Grid */}
             <div className={`flex-1 grid ${gridCols} gap-8`}>
                 {services.map((service) => {
                     const isFlashing = flashingServiceId === service.id;
@@ -128,7 +135,6 @@ export default function Monitor() {
                             key={service.id}
                             className="flex flex-col h-full gap-6"
                         >
-                            {/* CURRENT TICKET BLOCK - Light Theme */}
                             <div
                                 className={`
                                 flex-1 rounded-3xl p-8 flex flex-col items-center justify-center border-4 transition-all duration-300
@@ -161,7 +167,6 @@ export default function Monitor() {
                                 </div>
                             </div>
 
-                            {/* WAITING LIST BLOCK - Light Theme */}
                             <div className="bg-white rounded-3xl p-8 border-2 border-slate-200 shadow-md">
                                 <h3 className="text-2xl font-black text-slate-400 uppercase tracking-widest mb-6 border-b-2 border-slate-100 pb-4">
                                     {settings?.monitor_waiting_title ||

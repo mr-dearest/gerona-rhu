@@ -95,13 +95,7 @@ export default function Reports({ services = [], chartData = [] }: Props) {
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <h2 className="font-semibold text-xl text-slate-800">
-                    Reports & Analytics
-                </h2>
-            }
-        >
+        <AuthenticatedLayout>
             <Head title="Reports & Analytics" />
             <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
                 {/* GLOBAL ALERTS */}

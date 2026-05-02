@@ -35,13 +35,7 @@ export default function QueueControl({
     // Handle Unauthorized / Unassigned State
     if (services.length === 0) {
         return (
-            <AuthenticatedLayout
-                header={
-                    <h2 className="font-semibold text-xl text-slate-800">
-                        Queue Operations
-                    </h2>
-                }
-            >
+            <AuthenticatedLayout>
                 <Head title="Queue Control - Unassigned" />
                 <div className="py-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">

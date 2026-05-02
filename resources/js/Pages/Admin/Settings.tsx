@@ -154,13 +154,7 @@ export default function Settings({ services = [], system_settings }: Props) {
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <h2 className="font-semibold text-xl text-slate-800 leading-tight">
-                    System Settings
-                </h2>
-            }
-        >
+        <AuthenticatedLayout>
             <Head title="System Settings" />
 
             <div className="py-8 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">

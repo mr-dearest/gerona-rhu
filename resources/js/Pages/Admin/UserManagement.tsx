@@ -84,13 +84,7 @@ export default function UserManagement({ users }: { users: User[] }) {
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <h2 className="font-bold text-xl text-slate-800 leading-tight">
-                    User Management
-                </h2>
-            }
-        >
+        <AuthenticatedLayout>
             <Head title="User Management - RHU Gerona" />
 
             <div className="py-12 max-w-7xl mx-auto sm:px-6 lg:px-8">

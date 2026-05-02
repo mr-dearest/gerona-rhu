@@ -8,17 +8,15 @@ export default function Kiosk() {
     const [isPrinting, setIsPrinting] = useState(false);
 
     const handlePrintQueue = async (department: "laboratory" | "xray") => {
-        if (isPrinting) return; // Prevent double-clicking
+        if (isPrinting) return;
         setIsPrinting(true);
 
         try {
-            // 1. Tell the backend to generate the ticket in the database
             const response = await axios.post("/api/queue/generate", {
                 department,
             });
             const ticket = response.data.ticket;
 
-            // 2. Show a fun toast notification
             toast.success(`Printing Ticket: ${ticket.ticket_number}`, {
                 style: {
                     borderRadius: "10px",
@@ -32,7 +30,6 @@ export default function Kiosk() {
                 },
             });
 
-            // 3. Send the ticket to Electron for silent thermal printing
             if (typeof (window as any).electronAPI !== "undefined") {
                 (window as any).electronAPI.printTicket(ticket);
             } else {
@@ -44,9 +41,12 @@ export default function Kiosk() {
             toast.error("Failed to generate ticket. Check connection.");
             console.error(error);
         } finally {
-            setTimeout(() => setIsPrinting(false), 2000); // 2-second cooldown
+            setTimeout(() => setIsPrinting(false), 2000);
         }
     };
+
+    // Constant pointing to RHULogo
+    const logoUrl = "/images/RHULogo.png";
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 selection:bg-blue-200">
@@ -54,6 +54,11 @@ export default function Kiosk() {
             <Toaster position="top-center" reverseOrder={false} />
 
             <div className="text-center mb-12">
+                <img
+                    src={logoUrl}
+                    alt="RHU Logo"
+                    className="h-32 w-auto mx-auto mb-6 object-contain drop-shadow-md"
+                />
                 <h1 className="text-4xl md:text-5xl font-extrabold text-slate-800 mb-4 tracking-tight">
                     Municipality of Gerona RHU
                 </h1>
