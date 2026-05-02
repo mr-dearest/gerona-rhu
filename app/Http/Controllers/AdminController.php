@@ -203,45 +203,92 @@ class AdminController extends Controller
     /**
      * Render the Reports UI with Analytics Data.
      */
-    public function reports()
+    /**
+     * Render the Reports UI with Analytics Data and Filtered Table.
+     */
+    public function reports(\Illuminate\Http\Request $request)
     {
-        $services = ServiceSetting::all();
+        $services = \App\Models\ServiceSetting::all();
 
-        // Fetch ticket counts grouped by Date and Department for the last 7 days
-        // We use Carbon and DB::raw to format this nicely for Recharts
-        $chartData = QueueTicket::select(
-            DB::raw('DATE(created_at) as date'),
+        // 1. Chart Data: Fetch ticket counts grouped by Date and Department for the last 7 days
+        $chartData = \App\Models\QueueTicket::select(
+            \Illuminate\Support\Facades\DB::raw('DATE(created_at) as date'),
             'department',
-            DB::raw('count(*) as total')
+            \Illuminate\Support\Facades\DB::raw('count(*) as total')
         )
-            ->where('created_at', '>=', Carbon::now()->subDays(6)->startOfDay())
+            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
             ->groupBy('date', 'department')
             ->orderBy('date', 'asc')
             ->get();
 
-        return Inertia::render('Admin/Reports', [
-            'services' => $services,
-            'chartData' => $chartData
-        ]);
-    }
+        // 2. Total Records Badge
+        $totalSystemRecords = \App\Models\QueueTicket::count();
 
-    public function exportFiltered(Request $request)
-    {
-        $query = QueueTicket::query();
+        // 3. Filter Query for the Data Table
+        $query = \App\Models\QueueTicket::query();
 
         if ($request->filled('department') && $request->department !== 'all') {
             $query->where('department', $request->department);
         }
 
-        if ($request->filled('date_filter')) {
-            if ($request->date_filter === 'today') {
-                $query->whereDate('created_at', today());
-            } elseif ($request->date_filter === 'week') {
-                $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
-            } elseif ($request->date_filter === 'month') {
-                $query->whereMonth('created_at', now()->month)
-                    ->whereYear('created_at', now()->year);
-            }
+        if ($request->filled('year') && $request->year !== 'all') {
+            $query->whereYear('created_at', $request->year);
+        }
+
+        if ($request->filled('month') && $request->month !== 'all') {
+            $query->whereMonth('created_at', $request->month);
+        }
+
+        if ($request->filled('day')) {
+            $query->whereDate('created_at', $request->day);
+        }
+
+        // 4. Execute Pagination (20 items per page) and keep query strings attached for the Next/Prev buttons
+        $tickets = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+
+        return inertia('Admin/Reports', [
+            'services' => $services,
+            'chartData' => $chartData,
+            'totalSystemRecords' => $totalSystemRecords,
+            'tickets' => $tickets,
+            // Send the current filters back to React so the dropdowns stay selected
+            'filters' => $request->only(['department', 'year', 'month', 'day'])
+        ]);
+    }
+
+    public function exportFiltered(Request $request)
+    {
+        $query = \App\Models\QueueTicket::query();
+
+        $filenameParts = ['QueueRecords'];
+
+        // Apply Department Filter
+        if ($request->filled('department') && $request->department !== 'all') {
+            $query->where('department', $request->department);
+            $filenameParts[] = str_replace(' ', '', $request->department);
+        }
+
+        // Apply Year Filter
+        if ($request->filled('year') && $request->year !== 'all') {
+            $query->whereYear('created_at', $request->year);
+            $filenameParts[] = $request->year;
+        }
+
+        // Apply Month Filter
+        if ($request->filled('month') && $request->month !== 'all') {
+            $query->whereMonth('created_at', $request->month);
+            $filenameParts[] = date('M', mktime(0, 0, 0, $request->month, 10)); // e.g., "Jan"
+        }
+
+        // Apply Exact Day Filter
+        if ($request->filled('day')) {
+            $query->whereDate('created_at', $request->day);
+            $filenameParts[] = $request->day;
+        }
+
+        // If no filters were applied, just append "All"
+        if (count($filenameParts) === 1) {
+            $filenameParts[] = 'All';
         }
 
         $tickets = $query->orderBy('created_at', 'desc')->get();
@@ -250,11 +297,9 @@ class AdminController extends Controller
             return back()->with('error', 'No records found for the selected filters.');
         }
 
-        $deptName = $request->department === 'all' ? 'All_Depts' : ucfirst($request->department);
-        $dateName = ucfirst($request->date_filter ?? 'All_Time');
-        $filename = "RHU_{$deptName}_{$dateName}_Report_" . now()->format('Y_m_d_His') . ".xlsx";
+        $filename = implode('_', $filenameParts) . '.xlsx';
 
-        return Excel::download(new QueueExport($tickets), $filename);
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\QueueExport($tickets), $filename);
     }
     /**
      * Handle the Excel Import (Restoring Data)

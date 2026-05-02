@@ -2,17 +2,17 @@
 
 namespace App\Exports;
 
-use App\Models\QueueTicket;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Carbon\Carbon;
 
 class QueueExport implements FromCollection, WithHeadings, WithMapping
 {
     protected $tickets;
 
-    // We pass the tickets into this class so it knows what to export
-    public function __construct($tickets)
+    public function __construct(Collection $tickets)
     {
         $this->tickets = $tickets;
     }
@@ -22,25 +22,33 @@ class QueueExport implements FromCollection, WithHeadings, WithMapping
         return $this->tickets;
     }
 
+    // 1. Force the exact Column Headers you requested
     public function headings(): array
     {
         return [
             'Ticket Number',
-            'Department',
+            'Department/Service',
             'Status',
-            'Time Generated',
-            'Time Completed'
+            'Date & Time Generated',
+            'Date & Time Completed',
         ];
     }
 
+    // 2. Map the data row by row to match the headers
     public function map($ticket): array
     {
         return [
             $ticket->ticket_number,
-            strtoupper($ticket->department),
+            $ticket->department,
             strtoupper($ticket->status),
-            $ticket->created_at->format('M d, Y - h:i A'),
-            $ticket->updated_at->format('M d, Y - h:i A'),
+
+            // Format to "May 02, 2026, 01:12 PM"
+            Carbon::parse($ticket->created_at)->timezone('Asia/Manila')->format('M d, Y, h:i A'),
+
+            // Only show completed time if the status is actually completed
+            $ticket->status === 'completed'
+                ? Carbon::parse($ticket->updated_at)->timezone('Asia/Manila')->format('M d, Y, h:i A')
+                : '-',
         ];
     }
 }
