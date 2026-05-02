@@ -66,7 +66,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/queue/call-next', [AdminController::class, 'callNext'])->name('queue.callNext');
     Route::post('/queue/skip', [AdminController::class, 'skip'])->name('queue.skip');
     Route::post('/queue/recall', [AdminController::class, 'recall'])->name('queue.recall');
-
+    Route::post('/queue/complete', [AdminController::class, 'complete'])->name('queue.complete'); // Added missing route
 
     // --- 🧑‍💼 ADMIN ONLY ROUTES ---
     Route::middleware('role:admin')->group(function () {
@@ -77,9 +77,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Settings Routes
         Route::get('/admin/settings', [AdminController::class, 'settings'])->name('admin.settings');
-        Route::post('/admin/settings', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
-        Route::post('/admin/system-settings', [AdminController::class, 'updateSystemSettings'])->name('admin.system_settings.update');
 
+        // FIX: Changed from Route::post to Route::put, and added {id}
+        Route::put('/admin/settings/{id}', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
+
+        Route::post('/admin/system-settings', [AdminController::class, 'updateSystemSettings'])->name('admin.system_settings.update');
         // User Management Routes (Note the {user} parameter here for Route Model Binding)
         Route::get('/admin/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/admin/users', [UserController::class, 'store'])->name('users.store');

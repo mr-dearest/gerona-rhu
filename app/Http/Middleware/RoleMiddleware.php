@@ -1,6 +1,5 @@
 <?php
 
-namespace App\Http\Requests\Auth; // Note: Ensure correct namespace usually App\Http\Middleware
 namespace App\Http\Middleware;
 
 use Closure;

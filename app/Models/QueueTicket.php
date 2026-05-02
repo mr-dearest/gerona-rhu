@@ -11,7 +11,13 @@ class QueueTicket extends Model
 
     protected $fillable = [
         'ticket_number',
-        'department',
+        'service_id', // Changed from department
         'status',
     ];
+
+    // Establish the inverse relationship
+    public function service()
+    {
+        return $this->belongsTo(ServiceSetting::class, 'service_id');
+    }
 }

@@ -11,9 +11,12 @@ return new class extends Migration
         Schema::create('queue_tickets', function (Blueprint $table) {
             $table->id();
             $table->string('ticket_number'); // e.g., LAB-001 or XRY-001
-            $table->string('department'); // 'laboratory' or 'xray'
-            $table->string('status')->default('waiting'); // 'waiting', 'called', 'completed'
-            $table->timestamps(); // We will use created_at to filter the daily queue
+
+            // Replaced 'department' string with relational foreign key
+            $table->foreignId('service_id')->constrained('service_settings')->cascadeOnDelete();
+
+            $table->string('status')->default('waiting'); // 'waiting', 'called', 'completed', 'skipped'
+            $table->timestamps();
         });
     }
 

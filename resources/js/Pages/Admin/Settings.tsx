@@ -2,10 +2,11 @@ import React, { useState, useEffect } from "react";
 import { Head, useForm } from "@inertiajs/react";
 import { ServiceSetting, SystemSetting, PageProps } from "@/types";
 import ServiceAppearancePicker from "@/Components/ServiceAppearancePicker";
-import PortalModal from "@/Components/PortalModal";
+import UnsavedChangesModal from "@/Components/UnsavedChangesModal";
 import { Icon } from "@iconify/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Switch } from "@headlessui/react";
+import toast from "react-hot-toast";
 
 interface Props extends PageProps {
     services: ServiceSetting[];
@@ -40,7 +41,6 @@ const ToggleSwitch = ({ label, checked, onChange }: ToggleSwitchProps) => (
 );
 
 export default function Settings({ services = [], system_settings }: Props) {
-    // Safely get the first service for initial state
     const initialService = services.length > 0 ? services[0] : null;
 
     const [activeServiceId, setActiveServiceId] = useState<number>(
@@ -52,14 +52,14 @@ export default function Settings({ services = [], system_settings }: Props) {
     );
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
-    // Initialize with real data so the preview isn't blank
     const { data, setData, put, processing, isDirty, reset, setDefaults } =
         useForm({
             name: initialService?.name || "",
+            letter_prefix: initialService?.letter_prefix || "",
             icon_string:
                 initialService?.icon_string || "solar:health-bold-duotone",
             color_theme: initialService?.color_theme || "bg-emerald-900",
-            is_active: !!initialService?.is_active, // Force boolean to prevent false isDirty triggers
+            is_active: !!initialService?.is_active,
         });
 
     const systemForm = useForm({
@@ -87,23 +87,24 @@ export default function Settings({ services = [], system_settings }: Props) {
         }
     }, [system_settings, systemForm.data.remove_logo]);
 
-    // Helper to smoothly swap services without triggering dirty states
     const switchService = (id: number) => {
         const service = services.find((s) => s.id === id);
         if (service) {
             setActiveServiceId(id);
-            setDefaults({
+            const newValues = {
                 name: service.name,
+                letter_prefix: service.letter_prefix,
                 icon_string: service.icon_string,
                 color_theme: service.color_theme,
                 is_active: !!service.is_active,
-            });
-            reset();
+            };
+            setData(newValues);
+            setDefaults(newValues);
         }
     };
 
     const handleTabClick = (id: number) => {
-        if (id === activeServiceId) return; // Do nothing if clicking the active tab
+        if (id === activeServiceId) return;
         if (isDirty) {
             setPendingServiceId(id);
             setShowUnsavedModal(true);
@@ -120,11 +121,28 @@ export default function Settings({ services = [], system_settings }: Props) {
         }
     };
 
+    // NEW: Save and then automatically switch to the pending tab
+    const handleSaveAndSwitch = () => {
+        put(route("admin.settings.update", activeServiceId), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setDefaults();
+                setShowUnsavedModal(false);
+                if (pendingServiceId !== null) {
+                    switchService(pendingServiceId);
+                    setPendingServiceId(null);
+                }
+            },
+        });
+    };
+
     const submitService = (e: React.FormEvent) => {
         e.preventDefault();
         put(route("admin.settings.update", activeServiceId), {
             preserveScroll: true,
-            onSuccess: () => alert("Service settings saved successfully!"),
+            onSuccess: () => {
+                setDefaults();
+            },
         });
     };
 
@@ -132,8 +150,9 @@ export default function Settings({ services = [], system_settings }: Props) {
         e.preventDefault();
         systemForm.post(route("admin.system_settings.update"), {
             preserveScroll: true,
+            forceFormData: true,
             onSuccess: () => {
-                alert("Global settings updated successfully!");
+                systemForm.setDefaults();
                 systemForm.reset("logo", "remove_logo");
             },
         });
@@ -474,8 +493,9 @@ export default function Settings({ services = [], system_settings }: Props) {
                                     </div>
                                 </div>
 
+                                {/* FIX: Added Ticket Prefix Input */}
                                 <div className="flex flex-col sm:flex-row gap-4 items-end">
-                                    <div className="flex-1 w-full">
+                                    <div className="flex-1 w-full sm:w-1/2">
                                         <label className="block text-xs font-black text-slate-600 uppercase tracking-widest mb-1.5">
                                             Display Name
                                         </label>
@@ -489,7 +509,28 @@ export default function Settings({ services = [], system_settings }: Props) {
                                             required
                                         />
                                     </div>
-                                    <div className="shrink-0 w-full sm:w-48 bg-white px-4 rounded-lg border-2 border-slate-300 h-[38px] flex items-center shadow-sm">
+                                    <div className="w-full sm:w-32">
+                                        <label
+                                            className="block text-xs font-black text-slate-600 uppercase tracking-widest mb-1.5"
+                                            title="e.g. 'P' for P-001"
+                                        >
+                                            Ticket Prefix
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={data.letter_prefix}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "letter_prefix",
+                                                    e.target.value.toUpperCase(),
+                                                )
+                                            }
+                                            maxLength={2}
+                                            className="w-full text-sm font-bold p-2 border-2 border-slate-300 rounded-lg focus:border-emerald-600 focus:ring-emerald-600 transition-colors h-[38px] uppercase"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="shrink-0 w-full sm:w-auto bg-white px-4 rounded-lg border-2 border-slate-300 h-[38px] flex items-center shadow-sm">
                                         <ToggleSwitch
                                             label="Service is Open"
                                             checked={data.is_active}
@@ -518,37 +559,13 @@ export default function Settings({ services = [], system_settings }: Props) {
                 </div>
             </div>
 
-            <PortalModal
-                isOpen={showUnsavedModal}
+            <UnsavedChangesModal
+                show={showUnsavedModal}
                 onClose={() => setShowUnsavedModal(false)}
-                title="Unsaved Changes"
-                type="warning"
-            >
-                <div className="text-center py-4">
-                    <Icon
-                        icon="solar:danger-triangle-bold-duotone"
-                        width="64"
-                        className="mx-auto text-amber-500 mb-3 drop-shadow-md"
-                    />
-                    <p className="text-lg font-black text-slate-900 mb-5 uppercase tracking-tight">
-                        Discard unsaved changes?
-                    </p>
-                    <div className="flex justify-center gap-3">
-                        <button
-                            onClick={() => setShowUnsavedModal(false)}
-                            className="px-5 py-2.5 bg-slate-200 text-slate-800 font-bold uppercase tracking-widest rounded-md text-xs hover:bg-slate-300 transition-colors"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={confirmDiscard}
-                            className="px-5 py-2.5 bg-rose-600 text-white font-bold uppercase tracking-widest rounded-md text-xs hover:bg-rose-700 transition-colors shadow-sm"
-                        >
-                            Discard
-                        </button>
-                    </div>
-                </div>
-            </PortalModal>
+                onLeave={confirmDiscard}
+                onSave={handleSaveAndSwitch}
+                processing={processing}
+            />
         </AuthenticatedLayout>
     );
 }

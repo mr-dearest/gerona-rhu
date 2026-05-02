@@ -31,6 +31,9 @@ function createWindow() {
     });
 }
 
+// FIX: Prevent double-printing during hot-reloads by clearing old listeners first
+ipcMain.removeAllListeners("print-ticket");
+
 ipcMain.on("print-ticket", (event, ticketData) => {
     if (!printWindow) {
         printWindow = new BrowserWindow({ show: false });

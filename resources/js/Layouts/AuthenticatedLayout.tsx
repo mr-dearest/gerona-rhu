@@ -1,6 +1,7 @@
 import { Link, usePage } from "@inertiajs/react";
 import { PropsWithChildren, ReactNode } from "react";
 import { PageProps } from "@/types";
+import ToastListener from "@/Components/ToastListener";
 
 export default function AuthenticatedLayout({
     header,
@@ -11,6 +12,8 @@ export default function AuthenticatedLayout({
 
     return (
         <div className="min-h-screen bg-slate-100">
+            {/* Inject the toaster right here so it's always active */}
+            <ToastListener />
             {/* =========================
                 PROFESSIONAL NAVBAR
             ========================= */}

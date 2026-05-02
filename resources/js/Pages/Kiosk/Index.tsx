@@ -23,20 +23,28 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
             });
 
             if (response.data.success) {
+                // 1. Grab the ticket
+                const ticket = response.data.ticket;
+
+                // 2. Grab the dynamic title from the settings (with a fallback)
+                const dynamicTitle =
+                    response.data.settings?.kiosk_title || "Gerona RHU II";
+
                 // @ts-ignore - Bypass TS warning for custom window object
                 if (window.electronAPI && window.electronAPI.printTicket) {
-                    // Send the ticket data to the Electron main process for printing
+                    // 3. Send BOTH the ticket data AND the rhu_name to Electron
                     // @ts-ignore
-                    window.electronAPI.printTicket(response.data.ticket);
+                    window.electronAPI.printTicket({
+                        ...ticket,
+                        rhu_name: dynamicTitle,
+                    });
                 } else {
                     console.warn("Electron API not found. Running in browser?");
                 }
             }
         } catch (error) {
             console.error("Failed to generate ticket", error);
-            // Ideally, add a toast notification here later
         } finally {
-            // Close the processing modal after a short delay so the user sees it
             setTimeout(() => {
                 setIsProcessing(false);
             }, 2000);

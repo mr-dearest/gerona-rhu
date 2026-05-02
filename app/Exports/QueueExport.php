@@ -22,7 +22,6 @@ class QueueExport implements FromCollection, WithHeadings, WithMapping
         return $this->tickets;
     }
 
-    // 1. Force the exact Column Headers you requested
     public function headings(): array
     {
         return [
@@ -34,18 +33,13 @@ class QueueExport implements FromCollection, WithHeadings, WithMapping
         ];
     }
 
-    // 2. Map the data row by row to match the headers
     public function map($ticket): array
     {
         return [
             $ticket->ticket_number,
-            $ticket->department,
+            $ticket->service->name ?? 'Unknown', // FIX: Safely pull from the relationship
             strtoupper($ticket->status),
-
-            // Format to "May 02, 2026, 01:12 PM"
             Carbon::parse($ticket->created_at)->timezone('Asia/Manila')->format('M d, Y, h:i A'),
-
-            // Only show completed time if the status is actually completed
             $ticket->status === 'completed'
                 ? Carbon::parse($ticket->updated_at)->timezone('Asia/Manila')->format('M d, Y, h:i A')
                 : '-',

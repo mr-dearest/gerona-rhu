@@ -21,7 +21,7 @@ class ServiceSetting extends Model
         'is_active' => 'boolean',
     ];
 
-    // Optional: Helper to get tickets for this specific service today
+    // Get all tickets belonging to this service
     public function tickets()
     {
         return $this->hasMany(QueueTicket::class, 'service_id');
