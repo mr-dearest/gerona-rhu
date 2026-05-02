@@ -13,19 +13,20 @@ class DatabaseSeeder extends Seeder
         // 1. Create the default Admin Account
         User::factory()->create([
             'name' => 'RHU Administrator',
-            'username' => 'admin', // New login credential
-            'role' => 'admin',     // Set role to admin
+            'username' => 'admin',
+            'role' => 'admin',
             'email' => 'admin@rhu.gov.ph',
-            'password' => Hash::make('password'), // Default password
+            'password' => Hash::make('password'),
         ]);
 
-        // 2. Create a default Staff Account (Optional but highly recommended for testing)
+        // 2. Create a default Staff Account
         User::factory()->create([
             'name' => 'RHU Staff',
-            'username' => 'staff', // New login credential
-            'role' => 'staff',     // Set role to staff
+            'username' => 'staff',
+            'role' => 'staff',
+            'department' => 'Laboratory', // <--- FIX: Assigned them to a valid department
             'email' => 'staff@rhu.gov.ph',
-            'password' => Hash::make('password'), // Default password
+            'password' => Hash::make('password'),
         ]);
 
         // 3. Generate the Dynamic Display Settings

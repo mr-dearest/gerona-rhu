@@ -8,7 +8,6 @@ export default function ToastListener() {
     const flash = props.flash as any;
 
     useEffect(() => {
-        // Changed flash.message to flash.success to match Laravel's backend
         if (flash?.success) {
             toast.success(flash.success, {
                 duration: 3000,
@@ -39,20 +38,6 @@ export default function ToastListener() {
             position="bottom-center"
             gutter={8}
             containerStyle={{ zIndex: 99999 }}
-            toastOptions={{
-                className: "",
-                style: {
-                    background: "rgba(255, 255, 255, 0.95)",
-                    backdropFilter: "blur(4px)",
-                    color: "#1F2937",
-                    padding: "10px 20px",
-                    borderRadius: "9999px",
-                    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
-                    border: "1px solid #F3F4F6",
-                    fontSize: "14px",
-                    fontWeight: "600",
-                },
-            }}
         >
             {(t) => (
                 <ToastBar toast={t}>

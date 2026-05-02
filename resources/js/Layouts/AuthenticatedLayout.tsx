@@ -55,12 +55,13 @@ export default function AuthenticatedLayout({
                             {user.role === "admin" && (
                                 <>
                                     <NavItem
-                                        href={route("users.index")}
-                                        active={route().current("users.*")}
+                                        href={route("admin.reports")}
+                                        active={route().current(
+                                            "admin.reports",
+                                        )}
                                     >
-                                        Users
+                                        Reports
                                     </NavItem>
-
                                     <NavItem
                                         href={route("admin.settings")}
                                         active={route().current(
@@ -71,12 +72,10 @@ export default function AuthenticatedLayout({
                                     </NavItem>
 
                                     <NavItem
-                                        href={route("admin.reports")}
-                                        active={route().current(
-                                            "admin.reports",
-                                        )}
+                                        href={route("users.index")}
+                                        active={route().current("users.*")}
                                     >
-                                        Reports
+                                        Users
                                     </NavItem>
                                 </>
                             )}

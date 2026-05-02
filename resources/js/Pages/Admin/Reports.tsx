@@ -412,82 +412,86 @@ export default function Reports({
                     </div>
                     <div className="p-4 h-[290px] w-full">
                         {formattedChartData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart
-                                    data={formattedChartData}
-                                    margin={{
-                                        top: 10,
-                                        right: 10,
-                                        left: -20,
-                                        bottom: 0,
-                                    }}
-                                >
-                                    <CartesianGrid
-                                        strokeDasharray="3 3"
-                                        vertical={false}
-                                        stroke="#e2e8f0"
-                                    />
-                                    <XAxis
-                                        dataKey="displayDate"
-                                        tick={{
-                                            fill: "#64748b",
-                                            fontSize: 10,
-                                            fontWeight: "bold",
+                            /* Only render the chart when the container is actually visible/open
+           to prevent Recharts from calculating -1 width/height */
+                            isChartOpen && (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart
+                                        data={formattedChartData}
+                                        margin={{
+                                            top: 10,
+                                            right: 10,
+                                            left: -20,
+                                            bottom: 0,
                                         }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                    />
-                                    <YAxis
-                                        tick={{
-                                            fill: "#64748b",
-                                            fontSize: 10,
-                                            fontWeight: "bold",
-                                        }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                    />
-                                    <Tooltip
-                                        cursor={{ fill: "#f8fafc" }}
-                                        contentStyle={{
-                                            borderRadius: "8px",
-                                            fontWeight: "bold",
-                                            border: "none",
-                                            fontSize: "12px",
-                                            boxShadow:
-                                                "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                                        }}
-                                    />
-                                    <Legend
-                                        wrapperStyle={{
-                                            fontWeight: "black",
-                                            fontSize: "10px",
-                                            textTransform: "uppercase",
-                                        }}
-                                    />
-                                    {services.map((service, index) => {
-                                        const fillColors = [
-                                            "#047857",
-                                            "#1e3a8a",
-                                            "#9f1239",
-                                            "#4c1d95",
-                                        ];
-                                        return (
-                                            <Bar
-                                                key={service.id}
-                                                dataKey={service.name}
-                                                stackId="a"
-                                                fill={
-                                                    fillColors[
-                                                        index %
-                                                            fillColors.length
-                                                    ]
-                                                }
-                                                radius={[2, 2, 0, 0]}
-                                            />
-                                        );
-                                    })}
-                                </BarChart>
-                            </ResponsiveContainer>
+                                    >
+                                        <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            vertical={false}
+                                            stroke="#e2e8f0"
+                                        />
+                                        <XAxis
+                                            dataKey="displayDate"
+                                            tick={{
+                                                fill: "#64748b",
+                                                fontSize: 10,
+                                                fontWeight: "bold",
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                        />
+                                        <YAxis
+                                            tick={{
+                                                fill: "#64748b",
+                                                fontSize: 10,
+                                                fontWeight: "bold",
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                        />
+                                        <Tooltip
+                                            cursor={{ fill: "#f8fafc" }}
+                                            contentStyle={{
+                                                borderRadius: "8px",
+                                                fontWeight: "bold",
+                                                border: "none",
+                                                fontSize: "12px",
+                                                boxShadow:
+                                                    "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                                            }}
+                                        />
+                                        <Legend
+                                            wrapperStyle={{
+                                                fontWeight: "black",
+                                                fontSize: "10px",
+                                                textTransform: "uppercase",
+                                            }}
+                                        />
+                                        {services.map((service, index) => {
+                                            const fillColors = [
+                                                "#047857",
+                                                "#1e3a8a",
+                                                "#9f1239",
+                                                "#4c1d95",
+                                            ];
+                                            return (
+                                                <Bar
+                                                    key={service.id}
+                                                    dataKey={service.name}
+                                                    stackId="a"
+                                                    fill={
+                                                        fillColors[
+                                                            index %
+                                                                fillColors.length
+                                                        ]
+                                                    }
+                                                    radius={[2, 2, 0, 0]}
+                                                />
+                                            );
+                                        })}
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )
                         ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 font-bold text-sm">
                                 <Icon
