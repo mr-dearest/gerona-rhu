@@ -48,14 +48,29 @@ class AdminController extends Controller
     /**
      * Render the Queue Control Panel (Dynamic)
      */
-    public function queueControl()
+    /**
+     * Render the Queue Control Panel with Role-Based Access
+     */
+    public function queueControl(Request $request)
     {
-        // 1. Get active services for the tabs
-        $services = ServiceSetting::where('is_active', true)->get();
+        $user = $request->user();
 
-        // 2. Get all tickets for TODAY that are either waiting or currently being called
+        // 1. Filter services based on user role
+        if ($user->role === 'admin') {
+            $services = ServiceSetting::where('is_active', true)->get();
+        } else {
+            // Staff only sees their assigned department
+            $services = ServiceSetting::where('is_active', true)
+                ->where('name', $user->department)
+                ->get();
+        }
+
+        // 2. Fetch tickets ONLY for the authorized services
+        $serviceNames = $services->pluck('name');
+
         $tickets = QueueTicket::whereDate('created_at', today())
             ->whereIn('status', ['waiting', 'called'])
+            ->whereIn('department', $serviceNames)
             ->orderBy('id', 'asc')
             ->get();
 
@@ -64,7 +79,6 @@ class AdminController extends Controller
             'tickets' => $tickets
         ]);
     }
-
     /**
      * Call the next patient in line (Dynamic)
      */
@@ -186,9 +200,29 @@ class AdminController extends Controller
         return back()->with('success', 'Settings updated successfully.');
     }
 
+    /**
+     * Render the Reports UI with Analytics Data.
+     */
     public function reports()
     {
-        return Inertia::render('Admin/Reports');
+        $services = ServiceSetting::all();
+
+        // Fetch ticket counts grouped by Date and Department for the last 7 days
+        // We use Carbon and DB::raw to format this nicely for Recharts
+        $chartData = QueueTicket::select(
+            DB::raw('DATE(created_at) as date'),
+            'department',
+            DB::raw('count(*) as total')
+        )
+            ->where('created_at', '>=', Carbon::now()->subDays(6)->startOfDay())
+            ->groupBy('date', 'department')
+            ->orderBy('date', 'asc')
+            ->get();
+
+        return Inertia::render('Admin/Reports', [
+            'services' => $services,
+            'chartData' => $chartData
+        ]);
     }
 
     public function exportFiltered(Request $request)
@@ -221,5 +255,25 @@ class AdminController extends Controller
         $filename = "RHU_{$deptName}_{$dateName}_Report_" . now()->format('Y_m_d_His') . ".xlsx";
 
         return Excel::download(new QueueExport($tickets), $filename);
+    }
+    /**
+     * Handle the Excel Import (Restoring Data)
+     */
+    public function importData(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:5120', // Max 5MB
+        ]);
+
+        try {
+            // Note: You must generate an import class using:
+            // php artisan make:import QueueImport --model=QueueTicket
+            \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\QueueImport, $request->file('file'));
+
+            return back()->with('success', 'Historical queue data restored successfully.');
+        } catch (\Exception $e) {
+            // Foolproof error handling returning to the Inertia frontend
+            return back()->withErrors(['error' => 'Import failed. Ensure the file is a valid Gerona RHU export.']);
+        }
     }
 }

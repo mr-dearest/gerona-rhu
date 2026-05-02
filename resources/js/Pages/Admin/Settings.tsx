@@ -5,11 +5,37 @@ import ServiceAppearancePicker from "@/Components/ServiceAppearancePicker";
 import PortalModal from "@/Components/PortalModal";
 import { Icon } from "@iconify/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Switch } from "@headlessui/react";
 
 interface Props extends PageProps {
     services: ServiceSetting[];
     system_settings?: SystemSetting;
 }
+
+// Reusable Toggle Switch Component with correct typing
+interface ToggleSwitchProps {
+    label: string;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+}
+
+const ToggleSwitch = ({ label, checked, onChange }: ToggleSwitchProps) => (
+    <Switch.Group as="div" className="flex items-center justify-between">
+        <Switch.Label className="mr-3 text-sm font-medium text-slate-700">
+            {label}
+        </Switch.Label>
+        <Switch
+            checked={checked}
+            onChange={onChange}
+            className={`${checked ? "bg-blue-600" : "bg-slate-200"} relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2`}
+        >
+            <span
+                aria-hidden="true"
+                className={`${checked ? "translate-x-5" : "translate-x-0"} pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
+            />
+        </Switch>
+    </Switch.Group>
+);
 
 export default function Settings({ services = [], system_settings }: Props) {
     const [activeServiceId, setActiveServiceId] = useState<number>(
@@ -39,19 +65,24 @@ export default function Settings({ services = [], system_settings }: Props) {
             system_settings?.monitor_subtitle || "Proceed to desk",
         monitor_waiting_title:
             system_settings?.monitor_waiting_title || "Next in line",
+        show_logo: system_settings?.show_logo ?? true,
+        remove_logo: false,
         logo: null as File | null,
     });
 
+    // Handle initial load and resets for the logo preview
     useEffect(() => {
-        if (system_settings?.logo_path) {
+        const timestamp = new Date().getTime();
+        if (system_settings?.logo_path && !systemForm.data.remove_logo) {
             setLogoPreview(
-                `/storage/${system_settings.logo_path}?t=${new Date().getTime()}`,
+                `/storage/${system_settings.logo_path}?t=${timestamp}`,
             );
-        } else {
-            setLogoPreview(`/images/RHULogo.png`);
+        } else if (!systemForm.data.logo) {
+            setLogoPreview(`/images/RHULogo.png?t=${timestamp}`);
         }
-    }, [system_settings]);
+    }, [system_settings, systemForm.data.remove_logo]);
 
+    // Handle Service tab switching
     useEffect(() => {
         const service = services.find((s) => s.id === activeServiceId);
         if (service) {
@@ -90,278 +121,312 @@ export default function Settings({ services = [], system_settings }: Props) {
 
     const submitSystemSettings = (e: React.FormEvent) => {
         e.preventDefault();
-        // We use POST because we are uploading a file (multipart/form-data)
         systemForm.post(route("admin.system_settings.update"), {
             preserveScroll: true,
-            onSuccess: () => alert("Global settings updated successfully!"),
+            onSuccess: () => {
+                alert("Global settings updated successfully!");
+                systemForm.reset("logo", "remove_logo");
+            },
         });
     };
 
+    // --- LOGO HANDLERS ---
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            systemForm.setData("logo", file);
+            systemForm.setData((prev: any) => ({
+                ...prev,
+                logo: file,
+                remove_logo: false,
+            }));
             setLogoPreview(URL.createObjectURL(file));
         }
         e.target.value = "";
     };
 
+    const handleRemoveLogo = () => {
+        systemForm.setData((prev: any) => ({
+            ...prev,
+            logo: null,
+            remove_logo: true,
+        }));
+        setLogoPreview(`/images/RHULogo.png?t=${new Date().getTime()}`);
+    };
+
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="font-semibold text-xl text-gray-800 leading-tight">
+                <h2 className="font-semibold text-xl text-slate-800 leading-tight">
                     System Settings
                 </h2>
             }
         >
-            <Head title="Service Settings" />
+            <Head title="System Settings" />
 
-            <div className="py-12">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
-                    {/* GLOBAL SYSTEM SETTINGS CARD */}
-                    <div className="bg-slate-50 p-6 md:p-12 shadow-sm sm:rounded-lg border border-slate-200">
-                        <div className="mb-8">
-                            <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">
-                                Global Display Settings
+            <div className="py-8 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                {/* GLOBAL SYSTEM SETTINGS CARD */}
+                <div className="bg-white p-6 shadow-sm sm:rounded-xl border border-slate-200">
+                    <div className="mb-6 flex justify-between items-center">
+                        <div>
+                            <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">
+                                Global Displays
                             </h1>
-                            <p className="text-slate-600 font-medium mt-2">
-                                Change the main titles and logo displayed on the
-                                public Kiosk and TV Monitor.
+                            <p className="text-slate-500 font-medium text-sm">
+                                Configure text and branding for the Kiosk and
+                                Monitor.
                             </p>
                         </div>
-
-                        <form
-                            onSubmit={submitSystemSettings}
-                            className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-8"
+                        <button
+                            onClick={submitSystemSettings}
+                            disabled={
+                                !systemForm.isDirty || systemForm.processing
+                            }
+                            className="bg-slate-900 text-white px-6 py-2.5 rounded-lg font-bold uppercase tracking-wider hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-2 text-sm"
                         >
-                            {/* Logo Upload Section based on your layout */}
-                            <div className="border-b border-gray-200 pb-8">
-                                <div className="md:flex md:items-center md:justify-between mb-6">
-                                    <div>
-                                        <h3 className="text-lg font-bold text-gray-900">
-                                            RHU Logo
-                                        </h3>
-                                        <p className="text-xs text-gray-500 mt-1">
-                                            Recommended format: PNG with
-                                            transparent background.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                                    <div className="lg:col-span-4 space-y-4">
-                                        <label className="cursor-pointer w-full bg-white border border-gray-300 shadow-sm hover:bg-gray-50 text-gray-700 px-4 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 group">
-                                            <Icon
-                                                icon="solar:gallery-send-bold-duotone"
-                                                width="22"
-                                                className="text-blue-600 group-hover:-translate-y-0.5 transition-transform"
-                                            />
-                                            Choose Picture
-                                            <input
-                                                type="file"
-                                                className="hidden"
-                                                accept="image/*"
-                                                onChange={handleLogoChange}
-                                            />
-                                        </label>
-                                    </div>
-                                    <div className="lg:col-span-8">
-                                        <div className="border-2 border-dashed border-gray-300 rounded-xl p-4 bg-gray-50 flex items-center justify-center min-h-[150px] relative overflow-hidden">
-                                            {logoPreview ? (
-                                                <img
-                                                    src={logoPreview}
-                                                    alt="Logo Preview"
-                                                    className="max-h-32 w-auto object-contain drop-shadow-md"
-                                                />
-                                            ) : (
-                                                <span className="text-gray-400 font-medium text-sm flex items-center gap-2">
-                                                    <Icon
-                                                        icon="solar:gallery-remove-bold-duotone"
-                                                        width="24"
-                                                    />{" "}
-                                                    No image selected
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                <div className="space-y-4">
-                                    <h3 className="text-lg font-bold text-slate-800 border-b pb-2">
-                                        Kiosk Text
-                                    </h3>
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                                            Main Title
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={systemForm.data.kiosk_title}
-                                            onChange={(e) =>
-                                                systemForm.setData(
-                                                    "kiosk_title",
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="w-full font-bold p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
-                                            required
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                                            Subtitle
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={
-                                                systemForm.data.kiosk_subtitle
-                                            }
-                                            onChange={(e) =>
-                                                systemForm.setData(
-                                                    "kiosk_subtitle",
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="w-full p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
-                                            required
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <h3 className="text-lg font-bold text-slate-800 border-b pb-2">
-                                        TV Monitor Text
-                                    </h3>
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                                            "Now Serving" Title
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={
-                                                systemForm.data.monitor_title
-                                            }
-                                            onChange={(e) =>
-                                                systemForm.setData(
-                                                    "monitor_title",
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="w-full font-bold p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
-                                            required
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                                                Desk Subtitle
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={
-                                                    systemForm.data
-                                                        .monitor_subtitle
-                                                }
-                                                onChange={(e) =>
-                                                    systemForm.setData(
-                                                        "monitor_subtitle",
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                className="w-full p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
-                                                required
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                                                Waiting Title
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={
-                                                    systemForm.data
-                                                        .monitor_waiting_title
-                                                }
-                                                onChange={(e) =>
-                                                    systemForm.setData(
-                                                        "monitor_waiting_title",
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                className="w-full p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="flex justify-end pt-4 border-t-2 border-slate-100">
-                                <button
-                                    type="submit"
-                                    disabled={
-                                        !systemForm.isDirty ||
-                                        systemForm.processing
-                                    }
-                                    className="bg-slate-900 text-white px-8 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-2"
-                                >
-                                    <Icon
-                                        icon="solar:cloud-upload-bold"
-                                        width="24"
-                                    />{" "}
-                                    Update Global Settings
-                                </button>
-                            </div>
-                        </form>
+                            <Icon icon="solar:cloud-upload-bold" width="18" />{" "}
+                            Save Global
+                        </button>
                     </div>
 
-                    {/* SERVICE SETTINGS CARD */}
-                    <div className="bg-slate-50 p-6 md:p-12 shadow-sm sm:rounded-lg border border-slate-200">
-                        <div className="mb-8">
-                            <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">
-                                Service Configurations
-                            </h1>
-                            <p className="text-slate-600 font-medium mt-2">
-                                Customize icons, colors, and availability for
-                                specific departments.
-                            </p>
-                        </div>
-
-                        <div className="flex flex-col md:flex-row gap-8">
-                            <div className="w-full md:w-64 shrink-0 space-y-2">
-                                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">
-                                    Select Service
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        {/* Logo Upload Section - Compacted */}
+                        <div className="lg:col-span-4 space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <div className="flex justify-between items-center mb-2">
+                                <h3 className="font-bold text-slate-800">
+                                    RHU Logo
                                 </h3>
-                                {services.map((service) => (
-                                    <button
-                                        key={service.id}
-                                        onClick={() =>
-                                            handleTabClick(service.id)
-                                        }
-                                        className={`w-full text-left px-4 py-3 rounded-xl font-bold uppercase tracking-wide transition-all
-                                            ${activeServiceId === service.id ? "bg-blue-900 text-white shadow-md" : "bg-white text-slate-600 hover:bg-slate-200 border-2 border-slate-200"}
-                                        `}
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span>{service.name}</span>
-                                            {!service.is_active && (
-                                                <span className="bg-red-100 text-red-800 text-[10px] px-2 py-1 rounded">
-                                                    Closed
-                                                </span>
-                                            )}
-                                        </div>
-                                    </button>
-                                ))}
+                                <ToggleSwitch
+                                    label=""
+                                    checked={systemForm.data.show_logo}
+                                    onChange={(val) =>
+                                        systemForm.setData("show_logo", val)
+                                    }
+                                />
                             </div>
 
-                            <div className="flex-1 bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
-                                <form
-                                    onSubmit={submitService}
-                                    className="space-y-8"
-                                >
+                            <div
+                                className={`transition-opacity duration-300 ${systemForm.data.show_logo ? "opacity-100" : "opacity-50 grayscale"}`}
+                            >
+                                <div className="border-2 border-dashed border-slate-300 rounded-lg p-2 bg-white flex items-center justify-center h-28 relative group mb-3">
+                                    {(!system_settings?.logo_path &&
+                                        !systemForm.data.logo) ||
+                                    systemForm.data.remove_logo ? (
+                                        <span className="absolute top-1 right-1 bg-slate-200 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">
+                                            Default
+                                        </span>
+                                    ) : null}
+                                    {logoPreview ? (
+                                        <img
+                                            src={logoPreview}
+                                            alt="Logo Preview"
+                                            className="max-h-24 w-auto object-contain drop-shadow-sm"
+                                        />
+                                    ) : (
+                                        <span className="text-slate-400 text-xs flex items-center gap-1">
+                                            <Icon
+                                                icon="solar:gallery-remove-bold-duotone"
+                                                width="18"
+                                            />{" "}
+                                            No image
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex gap-2">
+                                <label className="flex-1 cursor-pointer bg-white border border-slate-300 shadow-sm hover:bg-slate-50 text-slate-700 py-2 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1">
+                                    <Icon
+                                        icon="solar:gallery-send-bold-duotone"
+                                        width="16"
+                                        className="text-blue-600"
+                                    />{" "}
+                                    Upload
+                                    <input
+                                        type="file"
+                                        className="hidden"
+                                        accept="image/*"
+                                        onChange={handleLogoChange}
+                                    />
+                                </label>
+                                {((system_settings?.logo_path &&
+                                    !systemForm.data.remove_logo) ||
+                                    systemForm.data.logo) && (
+                                    <button
+                                        type="button"
+                                        onClick={handleRemoveLogo}
+                                        className="flex-1 text-red-600 bg-red-50 hover:bg-red-100 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 border border-red-100"
+                                    >
+                                        <Icon
+                                            icon="solar:trash-bin-trash-bold"
+                                            width="14"
+                                        />{" "}
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Text Settings Section - Compact Grid */}
+                        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                            <div className="space-y-4">
+                                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-1">
+                                    Kiosk Screen
+                                </h3>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                                        Main Title
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={systemForm.data.kiosk_title}
+                                        onChange={(e) =>
+                                            systemForm.setData(
+                                                "kiosk_title",
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="w-full text-sm font-bold p-2.5 border border-slate-300 rounded-lg focus:border-blue-900 focus:ring-0"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                                        Subtitle
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={systemForm.data.kiosk_subtitle}
+                                        onChange={(e) =>
+                                            systemForm.setData(
+                                                "kiosk_subtitle",
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:border-blue-900 focus:ring-0"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-4">
+                                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-1">
+                                    TV Monitor Screen
+                                </h3>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                                        "Now Serving" Title
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={systemForm.data.monitor_title}
+                                        onChange={(e) =>
+                                            systemForm.setData(
+                                                "monitor_title",
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="w-full text-sm font-bold p-2.5 border border-slate-300 rounded-lg focus:border-blue-900 focus:ring-0"
+                                        required
+                                    />
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block text-sm font-bold text-slate-900 uppercase tracking-widest mb-2">
+                                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                                            Desk Subtitle
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={
+                                                systemForm.data.monitor_subtitle
+                                            }
+                                            onChange={(e) =>
+                                                systemForm.setData(
+                                                    "monitor_subtitle",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:border-blue-900 focus:ring-0"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                                            Waiting Title
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={
+                                                systemForm.data
+                                                    .monitor_waiting_title
+                                            }
+                                            onChange={(e) =>
+                                                systemForm.setData(
+                                                    "monitor_waiting_title",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:border-blue-900 focus:ring-0"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* SERVICE SETTINGS CARD */}
+                <div className="bg-white p-6 shadow-sm sm:rounded-xl border border-slate-200">
+                    <div className="mb-6 flex justify-between items-center">
+                        <div>
+                            <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">
+                                Department Services
+                            </h1>
+                            <p className="text-slate-500 font-medium text-sm">
+                                Manage active departments, colors, and icons.
+                            </p>
+                        </div>
+                        <button
+                            onClick={submitService}
+                            disabled={!isDirty || processing}
+                            className="bg-blue-900 text-white px-6 py-2.5 rounded-lg font-bold uppercase tracking-wider hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2 text-sm"
+                        >
+                            <Icon icon="solar:diskette-bold" width="18" /> Save
+                            Service
+                        </button>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row gap-6">
+                        {/* Compact Sidebar */}
+                        <div className="w-full md:w-56 shrink-0 space-y-1.5">
+                            {services.map((service) => (
+                                <button
+                                    key={service.id}
+                                    onClick={() => handleTabClick(service.id)}
+                                    className={`w-full text-left px-3 py-2.5 rounded-lg font-bold text-sm uppercase tracking-wide transition-all ${activeServiceId === service.id ? "bg-blue-50 text-blue-900 border border-blue-200" : "bg-white text-slate-600 hover:bg-slate-50 border border-transparent"}`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="truncate">
+                                            {service.name}
+                                        </span>
+                                        {!service.is_active && (
+                                            <span className="bg-red-100 text-red-800 text-[9px] px-1.5 py-0.5 rounded ml-2 shrink-0">
+                                                Closed
+                                            </span>
+                                        )}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex-1 bg-slate-50 p-5 rounded-xl border border-slate-100">
+                            <form
+                                onSubmit={submitService}
+                                className="space-y-6"
+                            >
+                                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                                    <div className="flex-1 w-full">
+                                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">
                                             Display Name
                                         </label>
                                         <input
@@ -370,37 +435,22 @@ export default function Settings({ services = [], system_settings }: Props) {
                                             onChange={(e) =>
                                                 setData("name", e.target.value)
                                             }
-                                            className="w-full text-xl font-bold p-3 border-2 border-slate-300 rounded-xl focus:border-blue-900 focus:ring-0"
+                                            className="w-full text-lg font-bold p-2.5 border border-slate-300 rounded-lg focus:border-blue-900 focus:ring-0"
                                             required
                                         />
                                     </div>
-
-                                    <div className="p-5 rounded-xl border-2 border-slate-200 flex items-start sm:items-center justify-between gap-4 bg-slate-50">
-                                        <div>
-                                            <h3 className="font-bold text-slate-900 uppercase tracking-wide">
-                                                Enable this Service
-                                            </h3>
-                                            <p className="text-sm text-slate-600 mt-1">
-                                                Turn this off if the department
-                                                is closed today.
-                                            </p>
-                                        </div>
-                                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                                            <input
-                                                type="checkbox"
-                                                className="sr-only peer"
-                                                checked={data.is_active}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        "is_active",
-                                                        e.target.checked,
-                                                    )
-                                                }
-                                            />
-                                            <div className="w-14 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-600"></div>
-                                        </label>
+                                    <div className="shrink-0 w-full sm:w-auto bg-white p-3 rounded-lg border border-slate-200">
+                                        <ToggleSwitch
+                                            label="Service is Open"
+                                            checked={data.is_active}
+                                            onChange={(val) =>
+                                                setData("is_active", val)
+                                            }
+                                        />
                                     </div>
+                                </div>
 
+                                <div className="bg-white p-4 rounded-lg border border-slate-200">
                                     <ServiceAppearancePicker
                                         selectedColor={data.color_theme}
                                         onColorChange={(color) =>
@@ -411,22 +461,8 @@ export default function Settings({ services = [], system_settings }: Props) {
                                             setData("icon_string", icon)
                                         }
                                     />
-
-                                    <div className="pt-6 border-t-2 border-slate-100 flex justify-end">
-                                        <button
-                                            type="submit"
-                                            disabled={!isDirty || processing}
-                                            className="bg-blue-900 text-white px-8 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2"
-                                        >
-                                            <Icon
-                                                icon="solar:diskette-bold"
-                                                width="24"
-                                            />{" "}
-                                            Save Service
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -438,28 +474,27 @@ export default function Settings({ services = [], system_settings }: Props) {
                 title="Unsaved Changes"
                 type="warning"
             >
-                <div className="text-center py-4">
+                <div className="text-center py-2">
                     <Icon
                         icon="solar:danger-triangle-bold-duotone"
-                        width="64"
-                        className="mx-auto text-amber-500 mb-4"
+                        width="56"
+                        className="mx-auto text-amber-500 mb-3"
                     />
-                    <p className="text-lg font-bold text-slate-800 mb-6">
-                        You have unsaved changes. Are you sure you want to
-                        discard them?
+                    <p className="text-base font-bold text-slate-800 mb-5">
+                        You have unsaved changes. Discard them?
                     </p>
-                    <div className="flex justify-center gap-4">
+                    <div className="flex justify-center gap-3">
                         <button
                             onClick={() => setShowUnsavedModal(false)}
-                            className="px-6 py-3 bg-slate-200 text-slate-800 font-bold rounded-lg uppercase tracking-wide hover:bg-slate-300"
+                            className="px-5 py-2.5 bg-slate-200 text-slate-800 font-bold rounded-lg text-sm hover:bg-slate-300"
                         >
                             Cancel
                         </button>
                         <button
                             onClick={confirmDiscard}
-                            className="px-6 py-3 bg-red-700 text-white font-bold rounded-lg uppercase tracking-wide hover:bg-red-800"
+                            className="px-5 py-2.5 bg-red-600 text-white font-bold rounded-lg text-sm hover:bg-red-700"
                         >
-                            Discard Changes
+                            Discard
                         </button>
                     </div>
                 </div>

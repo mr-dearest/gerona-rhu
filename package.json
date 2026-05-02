@@ -9,7 +9,7 @@
         "build:kiosk": "electron-builder --dir"
     },
     "devDependencies": {
-        "@headlessui/react": "^2.0.0",
+        "@headlessui/react": "^2.2.10",
         "@inertiajs/react": "^2.0.0",
         "@tailwindcss/forms": "^0.5.3",
         "@tailwindcss/vite": "^4.2.4",
@@ -34,6 +34,7 @@
         "axios": "^1.15.2",
         "lottie-react": "^2.4.1",
         "react-hot-toast": "^2.6.0",
+        "react-is": "^19.2.5",
         "recharts": "^3.8.1",
         "zustand": "^5.0.12"
     }

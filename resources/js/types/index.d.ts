@@ -32,4 +32,5 @@ export interface SystemSetting {
     monitor_subtitle: string;
     monitor_waiting_title: string;
     logo_path: string | null;
+    show_logo?: boolean;
 }

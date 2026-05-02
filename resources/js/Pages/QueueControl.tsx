@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { PageProps, ServiceSetting } from "@/types";
@@ -18,15 +18,51 @@ interface Props extends PageProps {
     errors: any;
 }
 
-// Added default arrays to prevent crashes if data is still loading
 export default function QueueControl({
     services = [],
     tickets = [],
     errors = {},
 }: Props) {
-    const [activeService, setActiveService] = useState<string>(
-        services[0]?.name || "",
-    );
+    // Safely default to the first available service, if any exist
+    const [activeService, setActiveService] = useState<string>("");
+
+    useEffect(() => {
+        if (services.length > 0 && !activeService) {
+            setActiveService(services[0].name);
+        }
+    }, [services]);
+
+    // Handle Unauthorized / Unassigned State
+    if (services.length === 0) {
+        return (
+            <AuthenticatedLayout
+                header={
+                    <h2 className="font-semibold text-xl text-slate-800">
+                        Queue Operations
+                    </h2>
+                }
+            >
+                <Head title="Queue Control - Unassigned" />
+                <div className="py-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
+                        <Icon
+                            icon="solar:shield-warning-bold-duotone"
+                            width="80"
+                            className="mx-auto text-amber-500 mb-6"
+                        />
+                        <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">
+                            No Active Department
+                        </h2>
+                        <p className="text-lg text-slate-500 font-medium mt-3">
+                            You currently do not have a department assigned to
+                            your account, or your department is closed for the
+                            day. Please contact the administrator.
+                        </p>
+                    </div>
+                </div>
+            </AuthenticatedLayout>
+        );
+    }
 
     const serviceTickets = tickets.filter(
         (t) => t.department === activeService,
@@ -66,11 +102,10 @@ export default function QueueControl({
         router.post(route("queue.recall"), { id }, { preserveScroll: true });
     };
 
-    // Removed user prop to fix TypeScript error
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="font-semibold text-xl text-gray-800 leading-tight">
+                <h2 className="font-semibold text-xl text-slate-800 leading-tight">
                     Queue Operations
                 </h2>
             }
@@ -78,7 +113,7 @@ export default function QueueControl({
             <Head title="Queue Control" />
 
             <div className="py-8">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
                     {errors.error && (
                         <div className="bg-red-100 border-l-4 border-red-700 text-red-800 p-4 rounded shadow-sm flex items-center gap-3">
                             <Icon icon="solar:danger-circle-bold" width="24" />
@@ -86,30 +121,35 @@ export default function QueueControl({
                         </div>
                     )}
 
-                    <div className="flex flex-wrap gap-2">
-                        {services.map((service) => (
-                            <button
-                                key={service.id}
-                                onClick={() => setActiveService(service.name)}
-                                className={`
-                                    px-6 py-3 rounded-t-lg font-black uppercase tracking-widest text-sm transition-colors border-b-4
-                                    ${
-                                        activeService === service.name
-                                            ? "bg-blue-900 text-white border-blue-600 shadow-md"
-                                            : "bg-white text-slate-500 border-transparent hover:bg-slate-100"
+                    {/* Only show tabs if there is more than 1 service (Admin View) */}
+                    {services.length > 1 && (
+                        <div className="flex flex-wrap gap-2">
+                            {services.map((service) => (
+                                <button
+                                    key={service.id}
+                                    onClick={() =>
+                                        setActiveService(service.name)
                                     }
-                                `}
-                            >
-                                <div className="flex items-center gap-2">
-                                    <Icon
-                                        icon={service.icon_string}
-                                        width="20"
-                                    />
-                                    {service.name}
-                                </div>
-                            </button>
-                        ))}
-                    </div>
+                                    className={`
+                                        px-6 py-3 rounded-t-lg font-black uppercase tracking-widest text-sm transition-colors border-b-4
+                                        ${
+                                            activeService === service.name
+                                                ? "bg-blue-900 text-white border-blue-600 shadow-md"
+                                                : "bg-white text-slate-500 border-transparent hover:bg-slate-100"
+                                        }
+                                    `}
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <Icon
+                                            icon={service.icon_string}
+                                            width="20"
+                                        />
+                                        {service.name}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    )}
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div className="lg:col-span-1 space-y-6">
@@ -219,21 +259,21 @@ export default function QueueControl({
                                 </div>
 
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr className="bg-slate-100 text-slate-500 uppercase text-xs tracking-widest font-bold border-y border-slate-200">
-                                                <th className="p-4 text-center w-24">
+                                    <table className="w-full text-sm text-left">
+                                        <thead className="bg-slate-100 text-slate-600 uppercase font-black tracking-wider">
+                                            <tr>
+                                                <th className="px-6 py-4 text-center w-24">
                                                     Order
                                                 </th>
-                                                <th className="p-4">
+                                                <th className="px-6 py-4 text-center">
                                                     Ticket Number
                                                 </th>
-                                                <th className="p-4 text-right">
+                                                <th className="px-6 py-4 text-center">
                                                     Time Issued
                                                 </th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y border-slate-100">
+                                        <tbody className="divide-y divide-slate-100">
                                             {waitingList.length > 0 ? (
                                                 waitingList.map(
                                                     (ticket, index) => (
@@ -241,17 +281,17 @@ export default function QueueControl({
                                                             key={ticket.id}
                                                             className="hover:bg-slate-50 transition-colors"
                                                         >
-                                                            <td className="p-4 text-center font-bold text-slate-400">
+                                                            <td className="px-6 py-4 text-center font-bold text-slate-400">
                                                                 #{index + 1}
                                                             </td>
-                                                            <td className="p-4">
+                                                            <td className="px-6 py-4 text-center">
                                                                 <span className="font-black text-lg text-slate-800 tracking-wide tabular-nums">
                                                                     {
                                                                         ticket.ticket_number
                                                                     }
                                                                 </span>
                                                             </td>
-                                                            <td className="p-4 text-right text-sm font-medium text-slate-500 tabular-nums">
+                                                            <td className="px-6 py-4 text-center font-medium text-slate-500 tabular-nums">
                                                                 {new Date(
                                                                     ticket.created_at,
                                                                 ).toLocaleTimeString(
@@ -269,7 +309,7 @@ export default function QueueControl({
                                                 <tr>
                                                     <td
                                                         colSpan={3}
-                                                        className="p-12 text-center text-slate-400 font-medium"
+                                                        className="px-6 py-8 text-center text-slate-400 font-bold"
                                                     >
                                                         No patients currently
                                                         waiting for{" "}
