@@ -1,12 +1,9 @@
 {
-    "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",
-    "main": "desktop-kiosk/main.js",
     "scripts": {
-        "dev": "concurrently \"php artisan serve\" \"vite\" \"electron .\"",
-        "build": "vite build",
-        "build:kiosk": "electron-builder --dir"
+        "dev": "concurrently \"php artisan serve\" \"vite\"",
+        "build": "vite build"
     },
     "devDependencies": {
         "@headlessui/react": "^2.2.10",
@@ -19,8 +16,6 @@
         "@vitejs/plugin-react": "^4.2.0",
         "autoprefixer": "^10.4.12",
         "concurrently": "^9.2.1",
-        "electron": "^41.3.0",
-        "electron-builder": "^26.8.1",
         "laravel-vite-plugin": "^3.0.0",
         "postcss": "^8.4.31",
         "react": "^18.2.0",
