@@ -6,6 +6,7 @@ import CustomSelect from "@/Components/CustomSelect";
 import PortalModal from "@/Components/PortalModal";
 import Pagination from "@/Components/Pagination";
 import { Icon } from "@iconify/react";
+import toast from "react-hot-toast";
 import {
     BarChart,
     Bar,
@@ -155,6 +156,16 @@ export default function Reports({
             year: filterYear,
             month: filterMonth,
             day: filterDay,
+        });
+
+        // Manually trigger the toast for the file download
+        toast.success("Queue report downloaded successfully!", {
+            icon: (
+                <Icon
+                    icon="solar:file-download-bold"
+                    className="text-emerald-600 text-xl"
+                />
+            ),
         });
     };
 

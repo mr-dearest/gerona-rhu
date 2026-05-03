@@ -1,8 +1,9 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head, Link, usePage } from "@inertiajs/react";
+import { Head, Link, usePage, router } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
 import { useState, useEffect } from "react";
 import ConfirmDeleteModal from "@/Components/ConfirmDeleteModal";
+import toast from "react-hot-toast";
 
 /* =========================
    TYPES
@@ -62,12 +63,27 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
     const handleReset = () => {
         setIsResetting(true);
 
+        // 1. Trigger the Laravel backend reset and Excel download
         window.location.href = route("admin.reset");
 
+        // 2. Wait a moment for the download to initiate, then clean up the UI
         setTimeout(() => {
             setIsResetting(false);
             setIsResetModalOpen(false);
-        }, 1000);
+
+            // Manually trigger the toast since the file download bypassed Inertia
+            toast.success("End of day reset successful! All queues cleared.", {
+                icon: (
+                    <Icon
+                        icon="solar:check-circle-bold"
+                        className="text-emerald-600 text-xl"
+                    />
+                ),
+            });
+
+            // Force Inertia to fetch fresh data so your dashboard counters instantly reset to 0
+            router.reload({ only: ["queues"] });
+        }, 1500);
     };
 
     /* =========================

@@ -25,10 +25,11 @@ class AdminController extends Controller
             // Creates dynamic keys based on the service name (e.g., 'Laboratory' -> 'laboratory')
             $key = strtolower(str_replace([' ', '-'], '', $service->name));
 
+            // FIX: Added whereDate('created_at', today()) to strictly scope to today
             $queues[$key] = [
-                'current' => QueueTicket::where('service_id', $service->id)->where('status', 'called')->orderBy('updated_at', 'desc')->first(),
-                'next' => QueueTicket::where('service_id', $service->id)->where('status', 'waiting')->oldest()->first(),
-                'waitingCount' => QueueTicket::where('service_id', $service->id)->where('status', 'waiting')->count()
+                'current' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'called')->orderBy('updated_at', 'desc')->first(),
+                'next' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'waiting')->oldest()->first(),
+                'waitingCount' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'waiting')->count()
             ];
         }
 
@@ -92,7 +93,9 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['status' => 'completed']);
 
+            // FIX: Added whereDate so we don't accidentally call yesterday's ghost tickets
             $nextTicket = QueueTicket::where('service_id', $service->id)
+                ->whereDate('created_at', today())
                 ->where('status', 'waiting')
                 ->lockForUpdate()
                 ->oldest()
@@ -172,10 +175,19 @@ class AdminController extends Controller
         return back()->with('success', 'Patient recalled.');
     }
 
-    // 1. UPDATE THIS METHOD (Remove the truncate logic)
+    // FIX: Daily reset cleanup added to prevent data bleed
     public function resetAndExport()
     {
-        $tickets = QueueTicket::with('service')->whereDate('created_at', today())->get();
+        // Sweep up any uncalled tickets from today and mark them skipped
+        QueueTicket::whereDate('created_at', today())
+            ->whereNotIn('status', ['completed', 'skipped'])
+            ->update(['status' => 'skipped']);
+
+        // Only export the finished workflows
+        $tickets = QueueTicket::with('service')
+            ->whereDate('created_at', today())
+            ->whereIn('status', ['completed', 'skipped'])
+            ->get();
 
         if ($tickets->isEmpty()) {
             return back()->with('error', 'No tickets today to export.');
@@ -183,7 +195,6 @@ class AdminController extends Controller
 
         $filename = 'RHU_Queue_Report_' . now()->format('Y_m_d') . '.xlsx';
         return Excel::download(new QueueExport($tickets), $filename);
-        // Notice we removed QueueTicket::truncate(); The data is now safe for reports!
     }
 
     // 2. ADD THIS NEW METHOD (Allows creating 4th, 5th, infinite departments)
@@ -244,7 +255,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'letter_prefix' => 'required|string|max:2', // FIX: Added Prefix validation
+            'letter_prefix' => 'required|string|max:2',
             'icon_string' => 'required|string',
             'color_theme' => 'required|string',
             'is_active' => 'required|boolean',
@@ -323,7 +334,9 @@ class AdminController extends Controller
 
     public function exportFiltered(Request $request)
     {
-        $query = \App\Models\QueueTicket::with('service');
+        // FIX: Ensure manual exports only pull finished workflows
+        $query = \App\Models\QueueTicket::with('service')
+            ->whereIn('status', ['completed', 'skipped']);
 
         $filenameParts = ['QueueRecords'];
 

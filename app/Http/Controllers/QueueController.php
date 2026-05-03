@@ -37,10 +37,10 @@ class QueueController extends Controller
             ]);
         });
 
-        // FIX: Attach the department string explicitly for the Electron Printer
+        // Attach the department string explicitly for the Electron Printer
         $ticket->department = $service->name;
 
-        // FIX: Guarantee settings exist so the printer header isn't undefined
+        // Guarantee settings exist so the printer header isn't undefined
         $settings = \App\Models\SystemSetting::firstOrCreate(
             ['id' => 1],
             ['kiosk_title' => 'Gerona RHU II']
@@ -52,6 +52,7 @@ class QueueController extends Controller
             'settings' => $settings
         ]);
     }
+
     /**
      * Fetch dynamic Monitor Data for Zustand Polling
      */
@@ -71,12 +72,16 @@ class QueueController extends Controller
         $queues = [];
 
         foreach ($activeServices as $service) {
+            // FIX: Added whereDate to only fetch TODAY'S called ticket
             $current = QueueTicket::where('service_id', $service->id)
+                ->whereDate('created_at', today())
                 ->where('status', 'called')
                 ->orderBy('updated_at', 'desc')
                 ->first();
 
+            // FIX: Added whereDate to only fetch TODAY'S waiting tickets
             $nextTickets = QueueTicket::where('service_id', $service->id)
+                ->whereDate('created_at', today())
                 ->where('status', 'waiting')
                 ->oldest()
                 ->take(4)

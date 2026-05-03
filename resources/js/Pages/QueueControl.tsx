@@ -3,6 +3,7 @@ import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { PageProps, ServiceSetting } from "@/types";
 import { Icon } from "@iconify/react";
+import toast from "react-hot-toast";
 
 interface Ticket {
     id: number;
@@ -71,7 +72,8 @@ export default function QueueControl({
 
     const handleCallNext = () => {
         if (currentlyServing) {
-            alert(
+            // Replaced the ugly alert() with a clean toast!
+            toast.error(
                 "Please complete or skip the current patient before calling the next one.",
             );
             return;

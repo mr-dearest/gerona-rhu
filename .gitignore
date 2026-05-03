@@ -13,7 +13,8 @@
 /.vscode
 /.zed
 /auth.json
-/node_modules
+
+# Laravel Specific
 /public/build
 /public/hot
 /public/storage
@@ -24,11 +25,18 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-# Electron Builds
-/dist
-/release
-/build
+
+# Node & Frontend (Catches nested Electron folders!)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Electron Builds (Catches nested dist/ and build/ folders)
+dist/
+release/
+build/
 *.exe
 
-# Ignore local SQLite data (so you don't accidentally overwrite it later)
+# Ignore local SQLite data
 /database/database.sqlite
+/database/database.sqlite-journal
