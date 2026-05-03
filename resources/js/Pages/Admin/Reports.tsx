@@ -1,3 +1,4 @@
+//resources\js\Pages\Admin\Reports.tsx
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Head, useForm, usePage, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
@@ -59,7 +60,6 @@ export default function Reports({
 }: Props) {
     const { errors } = usePage<any>().props;
 
-    // Filter States
     const [filterDept, setFilterDept] = useState(filters?.department || "all");
     const [filterYear, setFilterYear] = useState(filters?.year || "all");
     const [filterMonth, setFilterMonth] = useState(filters?.month || "all");
@@ -105,7 +105,6 @@ export default function Reports({
         ...services.map((s) => ({ value: s.name, label: s.name })),
     ];
 
-    // Dynamic Year Generation (2025 to Current Year)
     const currentYear = new Date().getFullYear();
     const yearOptions = [{ value: "all", label: "All Years" }];
     for (let y = 2025; y <= currentYear; y++) {
@@ -158,7 +157,6 @@ export default function Reports({
             day: filterDay,
         });
 
-        // Manually trigger the toast for the file download
         toast.success("Queue report downloaded successfully!", {
             icon: (
                 <Icon
@@ -423,8 +421,6 @@ export default function Reports({
                     </div>
                     <div className="p-4 h-[290px] w-full">
                         {formattedChartData.length > 0 ? (
-                            /* Only render the chart when the container is actually visible/open
-           to prevent Recharts from calculating -1 width/height */
                             isChartOpen && (
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart

@@ -1,8 +1,8 @@
+//resources\js\Pages\Monitor.tsx
 import React, { useEffect, useRef, useState } from "react";
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
 import { useMonitorStore } from "@/store/useMonitorStore";
-// Fix for Vite ESM/CJS interop issues with lottie-react
 import LottieDefault from "lottie-react";
 const Lottie = (LottieDefault as any).default || LottieDefault;
 
@@ -23,7 +23,6 @@ export default function Monitor() {
     const previousTimestamps = useRef<Record<number, number | null>>({});
     const chimeRef = useRef<HTMLAudioElement | null>(null);
 
-    // Fetch the bell.json animation on mount
     useEffect(() => {
         fetch("/animations/bell.json")
             .then((res) => res.json())
@@ -33,7 +32,6 @@ export default function Monitor() {
             );
     }, []);
 
-    // Text-to-Speech Engine
     const announceTicket = (ticketNumber: string, departmentName: string) => {
         if ("speechSynthesis" in window) {
             window.speechSynthesis.cancel();
@@ -142,7 +140,6 @@ export default function Monitor() {
         );
     }
 
-    // Dynamic grid layout based on number of services
     const getGridClass = (count: number) => {
         if (count === 1) return "grid-cols-1 max-w-4xl mx-auto w-full";
         if (count === 2)
@@ -288,7 +285,6 @@ export default function Monitor() {
                 })}
             </div>
 
-            {/* TRADEMARK AT THE BOTTOM */}
             <div className="absolute bottom-1 left-0 w-full text-center text-slate-300 font-black tracking-widest text-xs sm:text-sm select-none pointer-events-none z-0">
                 ⊂⁠(⁠≽^•⩊•^≼⁠)⁠つ
             </div>

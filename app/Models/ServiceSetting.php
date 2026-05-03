@@ -1,5 +1,5 @@
 <?php
-
+//app\Models\ServiceSetting.php
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +21,6 @@ class ServiceSetting extends Model
         'is_active' => 'boolean',
     ];
 
-    // Get all tickets belonging to this service
     public function tickets()
     {
         return $this->hasMany(QueueTicket::class, 'service_id');

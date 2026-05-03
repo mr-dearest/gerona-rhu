@@ -1,15 +1,13 @@
-import { HTMLAttributes } from 'react';
+//resources\js\Components\InputError.tsx
+import { HTMLAttributes } from "react";
 
 export default function InputError({
     message,
-    className = '',
+    className = "",
     ...props
 }: HTMLAttributes<HTMLParagraphElement> & { message?: string }) {
     return message ? (
-        <p
-            {...props}
-            className={'text-sm text-red-600 ' + className}
-        >
+        <p {...props} className={"text-sm text-red-600 " + className}>
             {message}
         </p>
     ) : null;

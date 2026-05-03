@@ -1,3 +1,4 @@
+//resources\js\Components\ServiceAppearancePicker.tsx
 import React from "react";
 import { Icon } from "@iconify/react";
 
@@ -42,7 +43,6 @@ export default function ServiceAppearancePicker({
 }: PickerProps) {
     return (
         <div className="space-y-6 sm:space-y-8">
-            {/* Color Picker Section */}
             <div>
                 <label className="block text-[10px] sm:text-xs font-black text-slate-500 uppercase tracking-widest mb-2 sm:mb-3">
                     1. Select Service Color
@@ -81,7 +81,6 @@ export default function ServiceAppearancePicker({
                 </div>
             </div>
 
-            {/* Icon Picker Section */}
             <div>
                 <label className="block text-[10px] sm:text-xs font-black text-slate-500 uppercase tracking-widest mb-2 sm:mb-3">
                     2. Select Service Icon
@@ -116,7 +115,6 @@ export default function ServiceAppearancePicker({
                                     }`}
                                 />
                                 <span className="text-[8px] sm:text-[9px] font-black uppercase text-center leading-tight w-full line-clamp-2 break-words px-0.5">
-                                    {/* Adding spaces around slashes allows the browser to wrap the text cleanly */}
                                     {item.name.replace("/", " / ")}
                                 </span>
                             </button>

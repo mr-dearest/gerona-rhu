@@ -1,3 +1,4 @@
+//resources\js\Pages\QueueControl.tsx
 import React, { useState, useEffect } from "react";
 import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
@@ -72,7 +73,6 @@ export default function QueueControl({
 
     const handleCallNext = () => {
         if (currentlyServing) {
-            // Replaced the ugly alert() with a clean toast!
             toast.error(
                 "Please complete or skip the current patient before calling the next one.",
             );
@@ -113,7 +113,6 @@ export default function QueueControl({
                         </div>
                     )}
 
-                    {/* SERVICE TABS */}
                     {services.length > 1 && (
                         <div className="flex flex-wrap justify-center gap-3 mb-6">
                             {services.map((service) => {
@@ -142,9 +141,7 @@ export default function QueueControl({
                         </div>
                     )}
 
-                    {/* MAIN LAYOUT */}
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-                        {/* CURRENTLY SERVING */}
                         <div className="xl:col-span-1 self-start">
                             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                                 <div className="bg-emerald-700 text-white px-6 py-4">
@@ -250,7 +247,6 @@ export default function QueueControl({
                             </div>
                         </div>
 
-                        {/* WAITING LIST */}
                         <div className="xl:col-span-2">
                             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                                 <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

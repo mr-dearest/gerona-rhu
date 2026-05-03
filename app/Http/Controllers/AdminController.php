@@ -1,5 +1,5 @@
 <?php
-
+//app\Http\Controllers\AdminController.php
 namespace App\Http\Controllers;
 
 use Maatwebsite\Excel\Facades\Excel;
@@ -14,7 +14,7 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
-    // PHASE 6: Dynamic Dashboard
+
     public function index()
     {
         $services = ServiceSetting::all();
@@ -22,10 +22,9 @@ class AdminController extends Controller
 
         $queues = [];
         foreach ($services as $service) {
-            // Creates dynamic keys based on the service name (e.g., 'Laboratory' -> 'laboratory')
+
             $key = strtolower(str_replace([' ', '-'], '', $service->name));
 
-            // FIX: Added whereDate('created_at', today()) to strictly scope to today
             $queues[$key] = [
                 'current' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'called')->orderBy('updated_at', 'desc')->first(),
                 'next' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'waiting')->oldest()->first(),
@@ -53,14 +52,13 @@ class AdminController extends Controller
 
         $serviceIds = $services->pluck('id');
 
-        $tickets = QueueTicket::with('service') // Eager load relationships
+        $tickets = QueueTicket::with('service')
             ->whereDate('created_at', today())
             ->whereIn('status', ['waiting', 'called'])
             ->whereIn('service_id', $serviceIds)
             ->orderBy('id', 'asc')
             ->get()
             ->map(function ($ticket) {
-                // Map the department name back dynamically for the React frontend
                 $ticket->department = $ticket->service->name ?? 'Unknown';
                 return $ticket;
             });
@@ -71,7 +69,6 @@ class AdminController extends Controller
         ]);
     }
 
-    // PHASE 2 & 4: Rock-solid Queue Logic, Locking, & Role Protection
     public function callNext(Request $request)
     {
         $request->validate([
@@ -80,7 +77,6 @@ class AdminController extends Controller
 
         $user = $request->user();
 
-        // SECURITY GATE: Prevent staff from calling tickets outside their department
         if ($user->role !== 'admin' && $user->department !== $request->service_name) {
             abort(403, 'Unauthorized action for this department.');
         }
@@ -93,7 +89,6 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['status' => 'completed']);
 
-            // FIX: Added whereDate so we don't accidentally call yesterday's ghost tickets
             $nextTicket = QueueTicket::where('service_id', $service->id)
                 ->whereDate('created_at', today())
                 ->where('status', 'waiting')
@@ -116,7 +111,6 @@ class AdminController extends Controller
         $ticket = QueueTicket::with('service')->findOrFail($request->id);
         $user = $request->user();
 
-        // SECURITY GATE
         if ($user->role !== 'admin' && $user->department !== $ticket->service->name) {
             abort(403, 'Unauthorized action for this department.');
         }
@@ -138,7 +132,6 @@ class AdminController extends Controller
         $ticket = QueueTicket::with('service')->findOrFail($request->id);
         $user = $request->user();
 
-        // SECURITY GATE
         if ($user->role !== 'admin' && $user->department !== $ticket->service->name) {
             abort(403, 'Unauthorized action for this department.');
         }
@@ -160,7 +153,6 @@ class AdminController extends Controller
         $ticket = QueueTicket::with('service')->findOrFail($request->id);
         $user = $request->user();
 
-        // SECURITY GATE
         if ($user->role !== 'admin' && $user->department !== $ticket->service->name) {
             abort(403, 'Unauthorized action for this department.');
         }
@@ -175,15 +167,12 @@ class AdminController extends Controller
         return back()->with('success', 'Patient recalled.');
     }
 
-    // FIX: Daily reset cleanup added to prevent data bleed
     public function resetAndExport()
     {
-        // Sweep up any uncalled tickets from today and mark them skipped
         QueueTicket::whereDate('created_at', today())
             ->whereNotIn('status', ['completed', 'skipped'])
             ->update(['status' => 'skipped']);
 
-        // Only export the finished workflows
         $tickets = QueueTicket::with('service')
             ->whereDate('created_at', today())
             ->whereIn('status', ['completed', 'skipped'])
@@ -197,7 +186,6 @@ class AdminController extends Controller
         return Excel::download(new QueueExport($tickets), $filename);
     }
 
-    // 2. ADD THIS NEW METHOD (Allows creating 4th, 5th, infinite departments)
     public function storeSettings(Request $request)
     {
         $request->validate([
@@ -267,7 +255,6 @@ class AdminController extends Controller
         return back()->with('success', 'Settings updated successfully.');
     }
 
-    // PHASE 7: Reports
     public function reports(\Illuminate\Http\Request $request)
     {
         $services = \App\Models\ServiceSetting::all();
@@ -294,7 +281,6 @@ class AdminController extends Controller
 
         $query = \App\Models\QueueTicket::with('service');
 
-        // Only show finished workflows in the reports
         $query->whereIn('status', ['completed', 'skipped']);
 
         if ($request->filled('department') && $request->department !== 'all') {
@@ -334,7 +320,6 @@ class AdminController extends Controller
 
     public function exportFiltered(Request $request)
     {
-        // FIX: Ensure manual exports only pull finished workflows
         $query = \App\Models\QueueTicket::with('service')
             ->whereIn('status', ['completed', 'skipped']);
 

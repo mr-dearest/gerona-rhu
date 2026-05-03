@@ -1,3 +1,4 @@
+//resources\js\store\useMonitorStore.ts
 import { create } from "zustand";
 import axios from "axios";
 import { SystemSetting } from "@/types";
@@ -26,11 +27,9 @@ export const useMonitorStore = create<MonitorStore>((set) => ({
 
     fetchMonitorData: async () => {
         try {
-            // Grab the ?dept= parameter from the URL
             const urlParams = new URLSearchParams(window.location.search);
             const dept = urlParams.get("dept");
 
-            // Append it to the API call
             const endpoint = dept
                 ? `/api/queue/monitor?dept=${encodeURIComponent(dept)}`
                 : "/api/queue/monitor";

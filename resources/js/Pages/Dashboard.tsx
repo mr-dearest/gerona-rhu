@@ -1,14 +1,10 @@
+//resources\js\Pages\Dashboard.tsx
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, usePage, router } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
 import { useState, useEffect } from "react";
 import ConfirmDeleteModal from "@/Components/ConfirmDeleteModal";
 import toast from "react-hot-toast";
-
-/* =========================
-   TYPES
-========================= */
-
 interface QueueInfo {
     waitingCount: number;
 }
@@ -35,10 +31,6 @@ interface DashboardProps {
     auth: AuthProps;
 }
 
-/* =========================
-   COMPONENT
-========================= */
-
 export default function Dashboard({ queues, auth }: DashboardProps) {
     const user = auth.user;
 
@@ -46,9 +38,6 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
     const [isResetting, setIsResetting] = useState(false);
     const [currentTime, setCurrentTime] = useState(new Date());
 
-    /* =========================
-       LIVE CLOCK
-    ========================= */
     useEffect(() => {
         const timer = setInterval(() => {
             setCurrentTime(new Date());
@@ -57,21 +46,15 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
         return () => clearInterval(timer);
     }, []);
 
-    /* =========================
-       RESET
-    ========================= */
     const handleReset = () => {
         setIsResetting(true);
 
-        // 1. Trigger the Laravel backend reset and Excel download
         window.location.href = route("admin.reset");
 
-        // 2. Wait a moment for the download to initiate, then clean up the UI
         setTimeout(() => {
             setIsResetting(false);
             setIsResetModalOpen(false);
 
-            // Manually trigger the toast since the file download bypassed Inertia
             toast.success("End of day reset successful! All queues cleared.", {
                 icon: (
                     <Icon
@@ -81,14 +64,10 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                 ),
             });
 
-            // Force Inertia to fetch fresh data so your dashboard counters instantly reset to 0
             router.reload({ only: ["queues"] });
         }, 1500);
     };
 
-    /* =========================
-       GREETING
-    ========================= */
     const hour = currentTime.getHours();
 
     let greeting = "Good Evening";
@@ -107,9 +86,6 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
 
     const staffLink = `${window.location.origin}/queue-control`;
 
-    // -----------------------------------------------------------------
-    // STAFF DASHBOARD VIEW
-    // -----------------------------------------------------------------
     if (user.role === "staff") {
         return (
             <AuthenticatedLayout>
@@ -117,7 +93,6 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                 <div className="py-10 bg-slate-100 min-h-screen">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200 text-center p-10 relative">
-                            {/* Decorative background element */}
                             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-emerald-600/10 blur-3xl rounded-full pointer-events-none"></div>
 
                             <div
@@ -153,18 +128,12 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
         );
     }
 
-    // -----------------------------------------------------------------
-    // ADMIN DASHBOARD VIEW
-    // -----------------------------------------------------------------
     return (
         <AuthenticatedLayout>
             <Head title="Dashboard - RHU Gerona" />
 
             <div className="py-6 sm:py-10 bg-slate-100 min-h-screen">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    {/* =========================
-                        SYSTEM STATUS BANNER
-                    ========================= */}
                     <div className="bg-gradient-to-r from-emerald-900 to-emerald-800 text-white overflow-hidden shadow-lg rounded-xl mb-8">
                         <div className="p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
                             <div className="flex items-center gap-4 w-full sm:w-auto text-center sm:text-left">
@@ -213,9 +182,6 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                         </div>
                     </div>
 
-                    {/* =========================
-                        GREETING PANEL
-                    ========================= */}
                     <div className="bg-white overflow-hidden shadow-sm rounded-xl mb-8 border-l-4 border-emerald-700">
                         <div className="p-6 flex items-center justify-between gap-6">
                             <div className="flex-1 text-center sm:text-left">
@@ -237,9 +203,6 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                         </div>
                     </div>
 
-                    {/* =========================
-                        QUICK ACTIONS
-                    ========================= */}
                     <h3 className="text-lg font-bold text-slate-700 mb-4 text-center sm:text-left">
                         Quick Actions
                     </h3>
@@ -306,9 +269,6 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                 </div>
             </div>
 
-            {/* =========================
-                RESET MODAL
-            ========================= */}
             <ConfirmDeleteModal
                 show={isResetModalOpen}
                 onClose={() => setIsResetModalOpen(false)}

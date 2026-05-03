@@ -1,3 +1,4 @@
+//desktop-staff\main.js
 const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -9,7 +10,6 @@ process.on("unhandledRejection", (error) =>
     console.error("Unhandled Rejection:", error),
 );
 
-// Changed config name to prevent conflicts with MTOP
 const configPath = path.join(app.getPath("userData"), "rhu-server-config.json");
 
 if (fs.existsSync(configPath)) {
@@ -29,7 +29,7 @@ function createWindow() {
         width: 1280,
         height: 800,
         autoHideMenuBar: true,
-        icon: path.join(__dirname, "RHULogo.png"), // Updated Logo
+        icon: path.join(__dirname, "RHULogo.png"),
         webPreferences: {
             nodeIntegration: true,
             contextIsolation: false,
@@ -76,7 +76,6 @@ function createWindow() {
     });
 
     const loadServer = (ip) => {
-        // Direct staff straight to the login page
         const serverUrl = `http://${ip}:8000/login`;
         let loaded = false;
 

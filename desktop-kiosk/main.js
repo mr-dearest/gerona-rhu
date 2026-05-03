@@ -1,3 +1,4 @@
+//desktop-kiosk\main.js
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 
@@ -34,7 +35,6 @@ ipcMain.on("print-ticket", (event, ticketData) => {
         printWindow = new BrowserWindow({ show: false });
     }
 
-    // SUPER COMPACT WITH 5MM SAFE MARGINS
     const receiptHTML = `
     <html>
       <head>

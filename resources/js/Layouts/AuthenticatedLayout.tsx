@@ -1,3 +1,4 @@
+//resources\js\Layouts\AuthenticatedLayout.tsx
 import { Link, usePage } from "@inertiajs/react";
 import { PropsWithChildren, ReactNode } from "react";
 import { PageProps } from "@/types";
@@ -12,15 +13,11 @@ export default function AuthenticatedLayout({
 
     return (
         <div className="min-h-screen bg-slate-100">
-            {/* Inject the toaster right here so it's always active */}
             <ToastListener />
-            {/* =========================
-                PROFESSIONAL NAVBAR
-            ========================= */}
+
             <nav className="bg-emerald-900 border-b-4 border-emerald-500 shadow-md">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex h-16 items-center justify-between">
-                        {/* LOGO */}
                         <Link href="/" className="flex items-center gap-3">
                             <img
                                 src="/images/RHULogo.png"
@@ -36,7 +33,6 @@ export default function AuthenticatedLayout({
                             </div>
                         </Link>
 
-                        {/* NAVIGATION */}
                         <div className="hidden md:flex items-center gap-8">
                             <NavItem
                                 href={route("dashboard")}
@@ -81,14 +77,11 @@ export default function AuthenticatedLayout({
                             )}
                         </div>
 
-                        {/* RIGHT SIDE */}
                         <div className="flex items-center gap-4">
-                            {/* ROLE */}
                             <span className="text-white text-xs font-bold uppercase bg-emerald-700 px-2 py-1 rounded">
                                 {user.role}
                             </span>
 
-                            {/* LOGOUT BUTTON ONLY */}
                             <Link
                                 href={route("logout")}
                                 method="post"
@@ -102,7 +95,6 @@ export default function AuthenticatedLayout({
                 </div>
             </nav>
 
-            {/* HEADER */}
             {header && (
                 <header className="bg-white border-b border-slate-300">
                     <div className="max-w-7xl mx-auto px-4 py-5 text-slate-900 font-bold">
@@ -111,15 +103,10 @@ export default function AuthenticatedLayout({
                 </header>
             )}
 
-            {/* CONTENT */}
             <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
         </div>
     );
 }
-
-/* =========================
-   NAV ITEM COMPONENT
-========================= */
 
 function NavItem({
     href,

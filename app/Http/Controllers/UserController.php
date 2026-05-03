@@ -1,10 +1,10 @@
 <?php
-
+//app\Http\Controllers\UserController.php
 namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\ServiceSetting;
-use App\Models\AuditLog; // <--- Import our new model
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
@@ -21,11 +21,9 @@ class UserController extends Controller
                 ->orWhere('username', 'like', $searchTerm);
         }
 
-        // We use 'users_page' to prevent pagination conflicts with Audit Logs
         $users = $query->orderBy('name')->paginate(10, ['*'], 'users_page')->withQueryString();
         $services = ServiceSetting::select('id', 'name')->get();
 
-        // FIX: Fetch REAL Audit Logs, using 'logs_page' so it pages independently from users
         $auditLogs = AuditLog::with('user')
             ->latest()
             ->paginate(8, ['*'], 'logs_page')
@@ -54,7 +52,6 @@ class UserController extends Controller
 
         $newUser = User::create($validated);
 
-        // RECORD ACTION
         AuditLog::record('CREATED USER', "Created new {$validated['role']} account for {$newUser->name}");
 
         return back()->with('success', 'User account created successfully.');
@@ -83,7 +80,6 @@ class UserController extends Controller
 
         $user->update($validated);
 
-        // RECORD ACTION
         AuditLog::record('UPDATED USER', "Updated account details for {$user->name}");
 
         return back()->with('success', 'User account updated successfully.');
@@ -100,7 +96,6 @@ class UserController extends Controller
         $deletedName = $user->name;
         $user->delete();
 
-        // RECORD ACTION
         AuditLog::record('DELETED USER', "Permanently deleted account: {$deletedName}");
 
         return back()->with('success', 'User account deleted.');

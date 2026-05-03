@@ -1,5 +1,5 @@
 <?php
-
+//app\Http\Middleware\RoleMiddleware.php
 namespace App\Http\Middleware;
 
 use Closure;
@@ -15,12 +15,11 @@ class RoleMiddleware
      */
     public function handle(Request $request, Closure $next, string $role): Response
     {
-        // Check if user is logged in and matches the specific role
+
         if ($request->user() && $request->user()->role === $role) {
             return $next($request);
         }
 
-        // If not, kick them out with a 403 Forbidden error
         abort(403, 'Unauthorized access.');
     }
 }

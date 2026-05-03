@@ -1,3 +1,4 @@
+//resources\js\Pages\Admin\Settings.tsx
 import React, { useState, useEffect } from "react";
 import { Head, useForm } from "@inertiajs/react";
 import { ServiceSetting, SystemSetting, PageProps } from "@/types";
@@ -44,7 +45,6 @@ const ToggleSwitch = ({ label, checked, onChange }: ToggleSwitchProps) => (
 export default function Settings({ services = [], system_settings }: Props) {
     const initialService = services.length > 0 ? services[0] : null;
 
-    // --- State for Existing Services ---
     const [activeServiceId, setActiveServiceId] = useState<number>(
         initialService?.id || 0,
     );
@@ -54,10 +54,8 @@ export default function Settings({ services = [], system_settings }: Props) {
     );
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
-    // --- State for Adding New Service ---
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-    // Form for Updating Existing Service
     const { data, setData, put, processing, isDirty, reset, setDefaults } =
         useForm({
             name: initialService?.name || "",
@@ -68,7 +66,6 @@ export default function Settings({ services = [], system_settings }: Props) {
             is_active: !!initialService?.is_active,
         });
 
-    // Form for Creating New Service
     const addForm = useForm({
         name: "",
         letter_prefix: "",
@@ -77,7 +74,6 @@ export default function Settings({ services = [], system_settings }: Props) {
         is_active: true,
     });
 
-    // Form for System Settings
     const systemForm = useForm({
         kiosk_title: system_settings?.kiosk_title || "Gerona Rural Health Unit",
         kiosk_subtitle:
@@ -103,7 +99,6 @@ export default function Settings({ services = [], system_settings }: Props) {
         }
     }, [system_settings, systemForm.data.remove_logo]);
 
-    // --- Tab Switching Logic ---
     const switchService = (id: number) => {
         const service = services.find((s) => s.id === id);
         if (service) {
@@ -152,7 +147,6 @@ export default function Settings({ services = [], system_settings }: Props) {
         });
     };
 
-    // --- Form Submissions ---
     const submitService = (e: React.FormEvent) => {
         e.preventDefault();
         put(route("admin.settings.update", activeServiceId), {
@@ -229,7 +223,6 @@ export default function Settings({ services = [], system_settings }: Props) {
                     </div>
                 </div>
 
-                {/* GLOBAL SYSTEM SETTINGS CARD */}
                 <div className="bg-white p-4 md:p-5 shadow-sm sm:rounded-xl border border-slate-200">
                     <div className="mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
                         <h2 className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-2">
@@ -435,7 +428,6 @@ export default function Settings({ services = [], system_settings }: Props) {
                     </div>
                 </div>
 
-                {/* SERVICE SETTINGS CARD */}
                 <div className="bg-white p-4 md:p-5 shadow-sm sm:rounded-xl border border-slate-200">
                     <div className="mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
                         <h2 className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-2">
@@ -457,7 +449,6 @@ export default function Settings({ services = [], system_settings }: Props) {
 
                     <div className="flex flex-col md:flex-row gap-6">
                         <div className="w-full md:w-56 shrink-0 space-y-1">
-                            {/* Department Tabs */}
                             {services.map((service) => (
                                 <button
                                     key={service.id}
@@ -489,7 +480,6 @@ export default function Settings({ services = [], system_settings }: Props) {
                                 </button>
                             ))}
 
-                            {/* ADD NEW DEPARTMENT BUTTON */}
                             <button
                                 onClick={() => setIsAddModalOpen(true)}
                                 className="w-full text-left px-3 py-2.5 rounded-lg font-black text-xs uppercase tracking-wider transition-all bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 mt-4 flex items-center justify-center gap-2 border-dashed shadow-sm active:scale-95"
@@ -502,13 +492,11 @@ export default function Settings({ services = [], system_settings }: Props) {
                             </button>
                         </div>
 
-                        {/* ACTIVE DEPARTMENT EDIT FORM */}
                         <div className="flex-1 bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-100">
                             <form
                                 onSubmit={submitService}
                                 className="space-y-5"
                             >
-                                {/* LIVE PREVIEW KIOSK BUTTON */}
                                 <div>
                                     <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2 border-b border-slate-200 pb-1">
                                         Live Kiosk Preview
@@ -604,7 +592,6 @@ export default function Settings({ services = [], system_settings }: Props) {
                 </div>
             </div>
 
-            {/* ADD NEW DEPARTMENT MODAL */}
             <Modal show={isAddModalOpen} onClose={closeAddModal} maxWidth="2xl">
                 <div className="flex justify-between items-center bg-slate-900 px-6 py-4 rounded-t-xl border-b border-slate-700">
                     <h3 className="text-white font-black text-sm uppercase tracking-widest flex items-center gap-2">

@@ -1,5 +1,5 @@
 <?php
-
+//app\Models\AuditLog.php
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +16,6 @@ class AuditLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Custom helper to quickly log actions anywhere in the controller
     public static function record($action, $details = null)
     {
         self::create([

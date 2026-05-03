@@ -1,3 +1,4 @@
+//resources\js\Pages\Auth\Login.tsx
 import GuestLayout from "@/Layouts/GuestLayout";
 import { Head, Link, useForm } from "@inertiajs/react";
 import { FormEventHandler, useState } from "react";
@@ -25,14 +26,12 @@ export default function Login({ status }: { status?: string }) {
         <GuestLayout>
             <Head title="Secure Log in" />
 
-            {/* General Status Message (if any) */}
             {status && (
                 <div className="mb-4 font-medium text-sm text-emerald-600 text-center">
                     {status}
                 </div>
             )}
 
-            {/* Error Banner */}
             {errors.username && (
                 <div className="mb-6 text-sm font-bold text-rose-600 bg-rose-50 p-4 rounded-xl border border-rose-100 flex items-center justify-center gap-2">
                     <Icon
@@ -44,7 +43,6 @@ export default function Login({ status }: { status?: string }) {
             )}
 
             <form onSubmit={submit} className="space-y-5">
-                {/* Username Input */}
                 <div>
                     <label
                         htmlFor="username"
@@ -79,7 +77,6 @@ export default function Login({ status }: { status?: string }) {
                     </div>
                 </div>
 
-                {/* Password Input */}
                 <div>
                     <label
                         htmlFor="password"

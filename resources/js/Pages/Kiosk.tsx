@@ -1,3 +1,4 @@
+//resources\js\Pages\Kiosk.tsx
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
 import { Toaster, toast } from "react-hot-toast";
@@ -15,11 +16,10 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
     const [isPrinting, setIsPrinting] = useState(false);
 
     const handlePrintQueue = async (serviceId: number) => {
-        if (isPrinting) return; // Prevent double-clicking
+        if (isPrinting) return;
         setIsPrinting(true);
 
         try {
-            // 1. Tell the backend to generate the ticket in the database
             const response = await axios.post("/api/queue/generate", {
                 service_id: serviceId,
             });
@@ -29,7 +29,6 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 const dynamicTitle =
                     response.data.settings?.kiosk_title || "Gerona RHU II";
 
-                // 2. Show a toast notification
                 toast.success(`Printing Ticket: ${ticket.ticket_number}`, {
                     style: {
                         borderRadius: "10px",
@@ -43,11 +42,10 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                     },
                 });
 
-                // 3. Send the ticket and dynamic RHU Name to Electron for silent thermal printing
                 if (typeof (window as any).electronAPI !== "undefined") {
                     (window as any).electronAPI.printTicket({
                         ...ticket,
-                        rhu_name: dynamicTitle, // Passes the name from Admin Settings to the printer
+                        rhu_name: dynamicTitle,
                     });
                 } else {
                     console.warn(
@@ -59,12 +57,10 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
             toast.error("Failed to generate ticket. Check connection.");
             console.error(error);
         } finally {
-            // Short delay to show the "Printing" state in the UI
             setTimeout(() => setIsPrinting(false), 2000);
         }
     };
 
-    // Phase 3: Constant pointing to the new RHULogo
     const logoUrl = "/images/RHULogo.png";
 
     return (
@@ -72,7 +68,6 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
             <Head title="RHU Kiosk" />
             <Toaster position="top-center" reverseOrder={false} />
 
-            {/* Header with Dynamic Title from Admin Settings */}
             <div className="text-center mb-12">
                 <img
                     src={logoUrl}
@@ -89,7 +84,6 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 </p>
             </div>
 
-            {/* Dynamic Service Buttons Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl">
                 {services.map((service) => (
                     <button
@@ -116,7 +110,6 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 ))}
             </div>
 
-            {/* Processing Modal using PortalModal for better overlay management */}
             <PortalModal
                 isOpen={isPrinting}
                 onClose={() => {}}

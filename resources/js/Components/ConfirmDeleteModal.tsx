@@ -1,3 +1,4 @@
+//resources\js\Components\ConfirmDeleteModal.tsx
 import Modal from "@/Components/Modal";
 import SecondaryButton from "@/Components/SecondaryButton";
 import { Icon } from "@iconify/react";
@@ -24,7 +25,6 @@ export default function ConfirmDeleteModal({
     return (
         <Modal show={show} onClose={onClose} maxWidth="md">
             <div className="p-8 text-center relative overflow-hidden">
-                {/* Subtle background danger glow */}
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-rose-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
                 <Icon

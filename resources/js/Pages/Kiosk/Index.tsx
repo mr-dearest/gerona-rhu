@@ -1,3 +1,4 @@
+//resources\js\Pages\Kiosk\Index.tsx
 import React, { useState } from "react";
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -60,9 +61,7 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
         <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
             <Head title="RHU Kiosk" />
 
-            {/* Header */}
             <div className="text-center mb-8 sm:mb-12 z-10">
-                {/* LOGO ACTS AS THE HIDDEN RESTART BUTTON */}
                 <button
                     onClick={() => window.location.reload()}
                     className="focus:outline-none transition-transform active:scale-95 cursor-default"
@@ -83,7 +82,6 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 </p>
             </div>
 
-            {/* Vertical Flex Layout for Buttons */}
             <div className="flex flex-wrap justify-center gap-4 sm:gap-6 w-full max-w-7xl px-4 z-10 mb-10">
                 {services.map((service) => (
                     <button
@@ -117,12 +115,10 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 ))}
             </div>
 
-            {/* YOUR TRADEMARK */}
             <div className="absolute bottom-6 text-slate-300 font-black tracking-widest text-sm select-none pointer-events-none z-0">
                 ⊂⁠(⁠≽^•⩊•^≼⁠)⁠つ
             </div>
 
-            {/* Processing Modal with Lottie Animation */}
             <PortalModal
                 isOpen={isProcessing}
                 onClose={() => {}}

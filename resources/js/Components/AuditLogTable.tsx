@@ -1,3 +1,4 @@
+//resources\js\Components\AuditLogTable.tsx
 import React, { useState } from "react";
 import { router } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -48,7 +49,6 @@ export default function AuditLogTable({ auditLogs }: Props) {
 
     return (
         <div className="mt-12">
-            {/* Header & Actions */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-4 gap-4">
                 <div>
                     <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase flex items-center gap-2">
@@ -81,7 +81,6 @@ export default function AuditLogTable({ auditLogs }: Props) {
                 </div>
             </div>
 
-            {/* Table */}
             <div className="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-slate-200">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left whitespace-nowrap">
@@ -137,14 +136,12 @@ export default function AuditLogTable({ auditLogs }: Props) {
                 </div>
             </div>
 
-            {/* Independent Pagination for Logs */}
             {auditLogs.links && auditLogs.links.length > 3 && (
                 <div className="mt-4">
                     <Pagination links={auditLogs.links} />
                 </div>
             )}
 
-            {/* Independent Flush Confirmation Modal */}
             <ConfirmDeleteModal
                 show={isFlushModalOpen}
                 onClose={() => setIsFlushModalOpen(false)}

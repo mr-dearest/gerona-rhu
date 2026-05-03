@@ -1,20 +1,29 @@
+//resources\js\Layouts\GuestLayout.tsx
 import { Link } from "@inertiajs/react";
 import { PropsWithChildren } from "react";
 
 export default function GuestLayout({ children }: PropsWithChildren) {
     return (
         <div className="min-h-svh flex flex-col justify-center items-center pt-6 sm:pt-0 bg-gradient-to-br from-emerald-900 via-teal-800 to-cyan-900 px-4 relative overflow-hidden">
-            {/* Subtle background texture/pattern */}
             <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] pointer-events-none"></div>
 
             <div className="text-center mb-2 relative z-10">
                 <Link href="/" className="flex flex-col items-center group">
-                    {/* Unified RHULogo Container */}
-                    <div className="flex items-center justify-center mb-6">
+                    <div className="flex items-center justify-center gap-4 sm:gap-6 mb-6">
+                        <img
+                            src="/images/MunicipalityLogo.png"
+                            alt="Municipality Logo"
+                            className="h-12 sm:h-16 md:h-20 w-auto object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+                        />
                         <img
                             src="/images/RHULogo.png"
                             alt="RHU Logo"
-                            className="h-20 sm:h-28 md:h-32 w-auto object-contain drop-shadow-xl transition-transform duration-300 group-hover:scale-110"
+                            className="h-16 sm:h-24 md:h-28 w-auto object-contain drop-shadow-xl -translate-y-2 sm:-translate-y-4 transition-transform duration-300 group-hover:scale-110"
+                        />
+                        <img
+                            src="/images/TSULogo.png"
+                            alt="TSU Logo"
+                            className="h-12 sm:h-16 md:h-20 w-auto object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
                         />
                     </div>
 

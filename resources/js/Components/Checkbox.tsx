@@ -1,7 +1,8 @@
-import { InputHTMLAttributes } from 'react';
+//resources\js\Components\Checkbox.tsx
+import { InputHTMLAttributes } from "react";
 
 export default function Checkbox({
-    className = '',
+    className = "",
     ...props
 }: InputHTMLAttributes<HTMLInputElement>) {
     return (
@@ -9,7 +10,7 @@ export default function Checkbox({
             {...props}
             type="checkbox"
             className={
-                'rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 ' +
+                "rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 " +
                 className
             }
         />

@@ -1,5 +1,5 @@
 <?php
-
+//app\Exports\QueueExport.php
 namespace App\Exports;
 
 use Illuminate\Support\Collection;
@@ -37,7 +37,7 @@ class QueueExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             $ticket->ticket_number,
-            $ticket->service->name ?? 'Unknown', // FIX: Safely pull from the relationship
+            $ticket->service->name ?? 'Unknown',
             strtoupper($ticket->status),
             Carbon::parse($ticket->created_at)->timezone('Asia/Manila')->format('M d, Y, h:i A'),
             $ticket->status === 'completed'

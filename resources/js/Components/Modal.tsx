@@ -1,3 +1,4 @@
+//resources\js\Components\Modal.tsx
 import {
     Dialog,
     DialogPanel,
@@ -34,14 +35,12 @@ export default function Modal({
 
     return (
         <Transition show={show} as={Fragment} leave="duration-200">
-            {/* The root Dialog automatically portals. We give it max z-index to beat the Navbar */}
             <Dialog
                 as="div"
                 id="modal"
                 className="relative z-[99999]"
                 onClose={close}
             >
-                {/* 1. THE DARK BACKDROP */}
                 <TransitionChild
                     as={Fragment}
                     enter="ease-out duration-300"
@@ -54,7 +53,6 @@ export default function Modal({
                     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm transition-opacity" />
                 </TransitionChild>
 
-                {/* 2. THE SCROLLABLE MODAL CONTAINER */}
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                     <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
                         <TransitionChild

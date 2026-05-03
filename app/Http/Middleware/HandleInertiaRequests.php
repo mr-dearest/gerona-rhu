@@ -1,5 +1,5 @@
 <?php
-
+//app\Http\Middleware\HandleInertiaRequests.php
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
@@ -14,9 +14,6 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
-    /**
-     * Determine the current asset version.
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
@@ -34,7 +31,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            // FIX: Explicitly share session flash data with React
+
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

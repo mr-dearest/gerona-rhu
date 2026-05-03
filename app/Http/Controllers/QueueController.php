@@ -1,5 +1,5 @@
 <?php
-
+//app\Http\Controllers\QueueController.php
 namespace App\Http\Controllers;
 
 use App\Models\QueueTicket;
@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class QueueController extends Controller
 {
-    /**
-     * Generate a new ticket for the Kiosk.
-     */
+
     public function generateTicket(Request $request)
     {
         $request->validate([
@@ -37,10 +35,8 @@ class QueueController extends Controller
             ]);
         });
 
-        // Attach the department string explicitly for the Electron Printer
         $ticket->department = $service->name;
 
-        // Guarantee settings exist so the printer header isn't undefined
         $settings = \App\Models\SystemSetting::firstOrCreate(
             ['id' => 1],
             ['kiosk_title' => 'Gerona RHU II']
@@ -53,12 +49,8 @@ class QueueController extends Controller
         ]);
     }
 
-    /**
-     * Fetch dynamic Monitor Data for Zustand Polling
-     */
     public function getMonitorData(Request $request)
     {
-        // Check if the URL requested a specific department (e.g., ?dept=Laboratory)
         $targetDept = $request->query('dept');
 
         $query = ServiceSetting::where('is_active', true);
@@ -72,14 +64,13 @@ class QueueController extends Controller
         $queues = [];
 
         foreach ($activeServices as $service) {
-            // FIX: Added whereDate to only fetch TODAY'S called ticket
+
             $current = QueueTicket::where('service_id', $service->id)
                 ->whereDate('created_at', today())
                 ->where('status', 'called')
                 ->orderBy('updated_at', 'desc')
                 ->first();
 
-            // FIX: Added whereDate to only fetch TODAY'S waiting tickets
             $nextTickets = QueueTicket::where('service_id', $service->id)
                 ->whereDate('created_at', today())
                 ->where('status', 'waiting')

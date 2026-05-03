@@ -1,5 +1,5 @@
 <?php
-
+//app\Models\SystemSetting.php
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;

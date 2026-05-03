@@ -1,5 +1,5 @@
 <?php
-
+//app\Models\QueueTicket.php
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,11 +11,10 @@ class QueueTicket extends Model
 
     protected $fillable = [
         'ticket_number',
-        'service_id', // Changed from department
+        'service_id',
         'status',
     ];
 
-    // Establish the inverse relationship
     public function service()
     {
         return $this->belongsTo(ServiceSetting::class, 'service_id');

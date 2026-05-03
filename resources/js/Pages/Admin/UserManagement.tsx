@@ -1,3 +1,4 @@
+//resources\js\Pages\Admin\UserManagement.tsx
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -25,7 +26,7 @@ interface Service {
 
 interface Props {
     users: { data: User[]; links: any[] };
-    services: Service[]; // The departments available for staff
+    services: Service[];
     auditLogs: { data: any[]; links: any[] };
     filters: { search?: string };
 }
@@ -110,7 +111,7 @@ export default function UserManagement({
             username: "",
             email: "",
             role: "staff",
-            department: "", // Added department state
+            department: "",
             password: "",
             password_confirmation: "",
         });
@@ -174,7 +175,6 @@ export default function UserManagement({
             ? true
             : allRequirementsMet && passwordsMatch;
 
-    // Validate department requirement if role is staff
     const isDepartmentValid =
         data.role === "admin" ||
         (data.role === "staff" && data.department !== "");
@@ -479,7 +479,6 @@ export default function UserManagement({
                                 />
                             </div>
 
-                            {/* CONDITIONAL DEPARTMENT DROPDOWN */}
                             {data.role === "staff" && (
                                 <div>
                                     <InputLabel

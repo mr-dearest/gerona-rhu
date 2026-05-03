@@ -1,3 +1,4 @@
+//resources\js\Components\Pagination.tsx
 import { Link } from "@inertiajs/react";
 import React from "react";
 
@@ -11,7 +12,6 @@ interface PaginationProps {
     links: PaginationLink[];
 }
 
-// THIS LINE IS CRITICAL: It must say "export default"
 export default function Pagination({ links }: PaginationProps) {
     if (links.length <= 3) return null;
 

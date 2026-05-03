@@ -1,3 +1,4 @@
+//resources\js\Components\ToastListener.tsx
 import { usePage } from "@inertiajs/react";
 import { useEffect } from "react";
 import toast, { Toaster, ToastBar } from "react-hot-toast";
