@@ -1,10 +1,15 @@
-//desktop-kiosk\main.js
-const { app, BrowserWindow, ipcMain } = require("electron");
+// desktop-kiosk/main.js
+const { app, BrowserWindow, ipcMain, Menu } = require("electron");
 const path = require("path");
+const fs = require("fs");
 
-const SERVER_URL = "http://127.0.0.1:8000/kiosk";
 let mainWindow;
 let printWindow;
+
+const configPath = path.join(
+    app.getPath("userData"),
+    "kiosk-server-config.json",
+);
 
 function createWindow() {
     mainWindow = new BrowserWindow({
@@ -19,12 +24,98 @@ function createWindow() {
         },
     });
 
-    mainWindow.loadURL(SERVER_URL);
+    const menuTemplate = [
+        {
+            label: "Settings",
+            submenu: [
+                {
+                    label: "Change Server IP",
+                    accelerator: "CmdOrCtrl+Shift+I",
+                    click: () => {
+                        if (fs.existsSync(configPath)) {
+                            fs.unlinkSync(configPath);
+                        }
+                        mainWindow.loadFile(
+                            path.join(__dirname, "settings.html"),
+                        );
+                    },
+                },
+                { type: "separator" },
+                { role: "quit", label: "Exit Kiosk" },
+            ],
+        },
+        {
+            label: "View",
+            submenu: [
+                { role: "reload" },
+                { role: "forceReload" },
+                { type: "separator" },
+                { role: "togglefullscreen" },
+            ],
+        },
+    ];
+    mainWindow.setMenu(Menu.buildFromTemplate(menuTemplate));
 
-    mainWindow.webContents.on("did-fail-load", () => {
+    const loadServer = (ip) => {
+        const serverUrl = `http://${ip}:8000/kiosk`;
+        let loaded = false;
+
+        mainWindow
+            .loadURL(serverUrl)
+            .then(() => {
+                loaded = true;
+            })
+            .catch((err) => {
+                loaded = true;
+                if (!mainWindow.isDestroyed()) {
+                    mainWindow
+                        .loadFile(path.join(__dirname, "settings.html"))
+                        .then(() => {
+                            setTimeout(
+                                () =>
+                                    mainWindow.webContents.send(
+                                        "connection-failed",
+                                        ip,
+                                    ),
+                                800,
+                            );
+                        });
+                }
+            });
+
         setTimeout(() => {
-            if (mainWindow) mainWindow.loadURL(SERVER_URL);
-        }, 3000);
+            if (!loaded && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.stop();
+                mainWindow
+                    .loadFile(path.join(__dirname, "settings.html"))
+                    .then(() => {
+                        setTimeout(
+                            () =>
+                                mainWindow.webContents.send(
+                                    "connection-failed",
+                                    ip,
+                                ),
+                            800,
+                        );
+                    });
+            }
+        }, 8000);
+    };
+
+    if (fs.existsSync(configPath)) {
+        try {
+            const config = JSON.parse(fs.readFileSync(configPath));
+            loadServer(config.ip);
+        } catch (e) {
+            mainWindow.loadFile(path.join(__dirname, "settings.html"));
+        }
+    } else {
+        mainWindow.loadFile(path.join(__dirname, "settings.html"));
+    }
+
+    ipcMain.on("save-ip", (event, ip) => {
+        fs.writeFileSync(configPath, JSON.stringify({ ip }));
+        loadServer(ip);
     });
 }
 
@@ -44,8 +135,8 @@ ipcMain.on("print-ticket", (event, ticketData) => {
             font-family: 'Arial', sans-serif;
             text-align: center;
             margin: 0;
-            padding: 0 5mm; /* SAFE MARGINS TO PREVENT CUTOFF */
-            width: 70mm; /* Fits standard 80mm paper perfectly */
+            padding: 0 5mm;
+            width: 70mm;
             color: #000;
             line-height: 1;
           }

@@ -154,9 +154,7 @@
         </div>
 
         <script>
-            const { ipcRenderer } = require("electron");
-
-            ipcRenderer.on("connection-failed", (event, attemptedIp) => {
+            window.electronAPI.onConnectionFailed((event, attemptedIp) => {
                 showToast(
                     `Could not connect to ${attemptedIp}:8000. Is the server running?`,
                     "error",
@@ -250,7 +248,8 @@
 
                 if (ipv4Regex.test(cleanIp) || cleanIp === "localhost") {
                     setLoadingState();
-                    ipcRenderer.send("save-ip", cleanIp);
+
+                    window.electronAPI.saveIp(cleanIp);
                 } else {
                     showToast(
                         "Invalid IP Format. Please use numbers and dots (e.g. 192.168.1.15).",

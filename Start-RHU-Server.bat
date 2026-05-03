@@ -1,22 +1,27 @@
 @echo off
+setlocal enabledelayedexpansion
 title ServerGerona - RHU Queue System
 color 0A
+
+for /f "delims=[] tokens=2" %%a in ('ping -4 -n 1 %ComputerName% ^| findstr [') do set IP=%%a
 
 echo ===================================================
 echo      GERONA RHU II QUEUE SYSTEM - SERVER CONTROL
 echo ===================================================
 echo.
-echo Initializing network protocols...
-echo Ensure this PC is connected to the local network (LAN/Wi-Fi).
+echo    Tell the Staff and Kiosk devices to connect to:
+echo    http://!IP!:8000
 echo.
-echo Starting ServerGerona on Port 8000...
-echo Keep this window open while the clinic is operating.
-echo.
-echo To safely shut down the server, close this window.
 echo ===================================================
 echo.
 
-:: Host on 0.0.0.0 so any computer on the local network can connect via IPv4
-php artisan serve --host=0.0.0.0 --port=8000
+echo [+] Starting Reverb WebSocket Server in background...
+start /B php artisan reverb:start
 
-pause
+echo [+] Starting Laravel Server on Network...
+echo.
+echo All processes are running! Keep this window open.
+echo To stop hosting, press Ctrl+C or close this terminal.
+echo.
+
+php artisan serve --host=0.0.0.0 --port=8000

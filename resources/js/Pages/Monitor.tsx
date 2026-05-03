@@ -74,16 +74,19 @@ export default function Monitor() {
 
         fetchMonitorData();
 
-        const dataInterval = setInterval(() => {
-            fetchMonitorData();
-        }, 3000);
+        const channel = (window as any).Echo.channel("queue").listen(
+            "QueueUpdated",
+            () => {
+                fetchMonitorData();
+            },
+        );
 
         const clockInterval = setInterval(() => {
             setCurrentTime(new Date());
         }, 1000);
 
         return () => {
-            clearInterval(dataInterval);
+            channel.stopListening("QueueUpdated");
             clearInterval(clockInterval);
         };
     }, []);

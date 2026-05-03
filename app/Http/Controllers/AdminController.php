@@ -100,7 +100,7 @@ class AdminController extends Controller
                 $nextTicket->update(['status' => 'called', 'updated_at' => now()]);
             }
         });
-
+        \App\Events\QueueUpdated::dispatch();
         return back()->with('success', "Next patient called.");
     }
 
@@ -121,7 +121,7 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['status' => 'skipped']);
         });
-
+        \App\Events\QueueUpdated::dispatch();
         return back();
     }
 
@@ -142,7 +142,7 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['status' => 'completed']);
         });
-
+        \App\Events\QueueUpdated::dispatch();
         return back();
     }
 
@@ -163,7 +163,7 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['updated_at' => now()]);
         });
-
+        \App\Events\QueueUpdated::dispatch();
         return back()->with('success', 'Patient recalled.');
     }
 
@@ -177,7 +177,7 @@ class AdminController extends Controller
             ->whereDate('created_at', today())
             ->whereIn('status', ['completed', 'skipped'])
             ->get();
-
+        \App\Events\QueueUpdated::dispatch();
         if ($tickets->isEmpty()) {
             return back()->with('error', 'No tickets today to export.');
         }

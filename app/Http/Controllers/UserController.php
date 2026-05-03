@@ -43,7 +43,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users',
             'role' => 'required|in:admin,staff',
-            'department' => 'nullable|string|required_if:role,staff',
+            'department' => 'nullable|string|required_if:role,staff|exists:service_settings,name',
             'password' => 'required|string|min:8',
         ]);
 
@@ -65,7 +65,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'username' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('users')->ignore($user->id)],
             'role' => 'required|in:admin,staff',
-            'department' => 'nullable|string|required_if:role,staff',
+            'department' => 'nullable|string|required_if:role,staff|exists:service_settings,name',
             'password' => 'nullable|string|min:8',
         ]);
 

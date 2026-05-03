@@ -1,4 +1,3 @@
-//resources\js\Pages\QueueControl.tsx
 import React, { useState, useEffect } from "react";
 import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
@@ -98,6 +97,19 @@ export default function QueueControl({
 
     const handleRecall = (id: number) => {
         router.post(route("queue.recall"), { id }, { preserveScroll: true });
+    };
+
+    // --- NEW: Monitor Pop-up Logic ---
+    const openMonitorWindow = (allDepartments: boolean = false) => {
+        const url = allDepartments
+            ? route("monitor")
+            : `${route("monitor")}?dept=${encodeURIComponent(activeService)}`;
+
+        window.open(
+            url,
+            "RHUMonitor", // Keeps the same window name so it reuses the popup instead of opening dozens
+            "width=1280,height=720,menubar=no,toolbar=no,status=no",
+        );
     };
 
     return (
@@ -249,10 +261,10 @@ export default function QueueControl({
 
                         <div className="xl:col-span-2">
                             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                                <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div className="px-6 py-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                                     <div className="flex items-center gap-3">
                                         {activeServiceData && (
-                                            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                                                 <Icon
                                                     icon={
                                                         activeServiceData.icon_string
@@ -263,30 +275,65 @@ export default function QueueControl({
                                         )}
 
                                         <div>
-                                            <div className="font-black text-slate-900">
+                                            <div className="font-black text-slate-900 leading-tight">
                                                 {activeService}
                                             </div>
 
-                                            <div className="text-sm text-slate-500 font-medium">
+                                            <div className="text-sm text-slate-500 font-medium leading-tight">
                                                 Waiting List
                                             </div>
                                         </div>
                                     </div>
 
-                                    <button
-                                        onClick={handleCallNext}
-                                        disabled={
-                                            waitingList.length === 0 ||
-                                            currentlyServing !== undefined
-                                        }
-                                        className="h-11 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold flex items-center justify-center gap-2"
-                                    >
-                                        <Icon
-                                            icon="solar:volume-loud-bold"
-                                            width="18"
-                                        />
-                                        Call Next
-                                    </button>
+                                    {/* CASTING AND CALL CONTROLS */}
+                                    <div className="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
+                                        <div className="flex bg-blue-50 rounded-xl p-1 border border-blue-100 shadow-sm w-full sm:w-auto">
+                                            <button
+                                                onClick={() =>
+                                                    openMonitorWindow(false)
+                                                }
+                                                className="flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-bold text-blue-700 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-center gap-2"
+                                                title="Cast this department only"
+                                            >
+                                                <Icon
+                                                    icon="solar:monitor-smartphone-bold"
+                                                    width="18"
+                                                />
+                                                <span className="truncate max-w-[80px] sm:max-w-none">
+                                                    Cast {activeService}
+                                                </span>
+                                            </button>
+                                            <div className="w-px bg-blue-200 my-2 mx-1 shrink-0"></div>
+                                            <button
+                                                onClick={() =>
+                                                    openMonitorWindow(true)
+                                                }
+                                                className="flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-bold text-blue-700 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-center gap-2"
+                                                title="Cast all active departments"
+                                            >
+                                                <Icon
+                                                    icon="solar:display-bold"
+                                                    width="18"
+                                                />
+                                                Cast All
+                                            </button>
+                                        </div>
+
+                                        <button
+                                            onClick={handleCallNext}
+                                            disabled={
+                                                waitingList.length === 0 ||
+                                                currentlyServing !== undefined
+                                            }
+                                            className="h-11 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold flex items-center justify-center gap-2 w-full sm:w-auto"
+                                        >
+                                            <Icon
+                                                icon="solar:volume-loud-bold"
+                                                width="18"
+                                            />
+                                            Call Next
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="overflow-x-auto">

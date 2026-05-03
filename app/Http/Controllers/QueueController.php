@@ -41,7 +41,7 @@ class QueueController extends Controller
             ['id' => 1],
             ['kiosk_title' => 'Gerona RHU II']
         );
-
+        \App\Events\QueueUpdated::dispatch();
         return response()->json([
             'success' => true,
             'ticket' => $ticket,

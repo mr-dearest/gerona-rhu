@@ -9,6 +9,7 @@ import InputError from "@/Components/InputError";
 import { useState, useEffect, useRef, FormEventHandler } from "react";
 import ConfirmDeleteModal from "@/Components/ConfirmDeleteModal";
 import AuditLogTable from "@/Components/AuditLogTable";
+import CustomSelect from "@/Components/CustomSelect";
 
 interface User {
     id: number;
@@ -44,6 +45,10 @@ const InputGroup = ({
     showPasswordToggle = false,
 }: any) => {
     const [show, setShow] = useState(false);
+
+    // Fix: Dynamically force "text" if show is true, otherwise use the passed type (which is "password")
+    const inputType = showPasswordToggle ? (show ? "text" : "password") : type;
+
     return (
         <div className="flex flex-col w-full">
             <InputLabel
@@ -57,7 +62,7 @@ const InputGroup = ({
                 </div>
                 <input
                     id={id}
-                    type={showPasswordToggle && !show ? "password" : type}
+                    type={inputType}
                     value={value}
                     onChange={onChange}
                     placeholder={placeholder}
@@ -105,16 +110,24 @@ export default function UserManagement({
 
     const initialRender = useRef(true);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } =
-        useForm({
-            name: "",
-            username: "",
-            email: "",
-            role: "staff",
-            department: "",
-            password: "",
-            password_confirmation: "",
-        });
+    const {
+        data,
+        setData,
+        post,
+        patch,
+        processing,
+        errors,
+        reset,
+        clearErrors,
+    } = useForm({
+        name: "",
+        username: "",
+        email: "",
+        role: "staff",
+        department: "",
+        password: "",
+        password_confirmation: "",
+    });
 
     const [requirements, setRequirements] = useState({
         length: false,
@@ -234,7 +247,7 @@ export default function UserManagement({
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         const options = { preserveScroll: true, onSuccess: () => closeModal() };
-        if (editingUser) put(route("users.update", editingUser.id), options);
+        if (editingUser) patch(route("users.update", editingUser.id), options);
         else post(route("users.store"), options);
     };
 
@@ -250,6 +263,22 @@ export default function UserManagement({
             });
         }
     };
+
+    // Ghost Department Handling
+    const departmentOptions = services.map((service) => ({
+        value: service.name,
+        label: service.name,
+    }));
+
+    const hasGhostDepartment =
+        data.department && !services.find((s) => s.name === data.department);
+
+    if (hasGhostDepartment) {
+        departmentOptions.push({
+            value: data.department,
+            label: `⚠️ ${data.department} (Deleted/Inactive)`,
+        });
+    }
 
     return (
         <AuthenticatedLayout>
@@ -448,31 +477,27 @@ export default function UserManagement({
                                     value="System Role"
                                     className="mb-1 font-semibold text-slate-700"
                                 />
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400 z-10">
-                                        <Icon
-                                            icon="solar:shield-user-bold"
-                                            width="20"
-                                        />
-                                    </div>
-                                    <select
-                                        id="role"
-                                        value={data.role}
-                                        onChange={(e) => {
-                                            setData("role", e.target.value);
-                                            if (e.target.value === "admin")
-                                                setData("department", "");
-                                        }}
-                                        className="block w-full pl-11 py-2.5 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-lg shadow-sm text-sm bg-slate-50 focus:bg-white transition-colors"
-                                    >
-                                        <option value="staff">
-                                            Staff (Queue Control Only)
-                                        </option>
-                                        <option value="admin">
-                                            Administrator (Full Access)
-                                        </option>
-                                    </select>
-                                </div>
+                                <CustomSelect
+                                    id="role"
+                                    value={data.role}
+                                    onChange={(val) => {
+                                        setData("role", val);
+                                        if (val === "admin")
+                                            setData("department", "");
+                                    }}
+                                    options={[
+                                        {
+                                            value: "staff",
+                                            label: "Staff (Queue Control Only)",
+                                        },
+                                        {
+                                            value: "admin",
+                                            label: "Administrator (Full Access)",
+                                        },
+                                    ]}
+                                    theme="emerald"
+                                    className="w-full"
+                                />
                                 <InputError
                                     message={errors.role}
                                     className="mt-1.5"
@@ -486,38 +511,22 @@ export default function UserManagement({
                                         value="Assigned Department"
                                         className="mb-1 font-semibold text-slate-700"
                                     />
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400 z-10">
-                                            <Icon
-                                                icon="solar:hospital-bold"
-                                                width="20"
-                                            />
-                                        </div>
-                                        <select
-                                            id="department"
-                                            value={data.department}
-                                            onChange={(e) =>
-                                                setData(
-                                                    "department",
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="block w-full pl-11 py-2.5 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-lg shadow-sm text-sm bg-slate-50 focus:bg-white transition-colors"
-                                            required
-                                        >
-                                            <option value="" disabled>
-                                                Select department...
-                                            </option>
-                                            {services.map((service) => (
-                                                <option
-                                                    key={service.id}
-                                                    value={service.name}
-                                                >
-                                                    {service.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                    <CustomSelect
+                                        id="department"
+                                        value={data.department}
+                                        onChange={(val) =>
+                                            setData("department", val)
+                                        }
+                                        options={departmentOptions}
+                                        placeholder="Select department..."
+                                        theme="emerald"
+                                        className="w-full"
+                                        error={
+                                            hasGhostDepartment
+                                                ? "Please reassign to an active department."
+                                                : errors.department
+                                        }
+                                    />
                                     <InputError
                                         message={errors.department}
                                         className="mt-1.5"

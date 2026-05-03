@@ -31,8 +31,9 @@ function createWindow() {
         autoHideMenuBar: true,
         icon: path.join(__dirname, "RHULogo.png"),
         webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false,
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, "preload.cjs"),
         },
     });
 
