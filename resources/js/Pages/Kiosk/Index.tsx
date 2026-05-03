@@ -26,7 +26,6 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
             if (response.data.success) {
                 const ticket = response.data.ticket;
 
-                // Grab names directly from React props to guarantee they are never 'undefined'
                 const targetService = services.find((s) => s.id === serviceId);
                 const deptName = targetService?.name || "Department";
                 const rhuName =
@@ -61,20 +60,20 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
         <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
             <Head title="RHU Kiosk" />
 
-            {/* HIDDEN RESTART BUTTON (Top Right Corner) */}
-            <button
-                onClick={() => window.location.reload()}
-                className="absolute top-0 right-0 w-32 h-32 bg-transparent z-50 focus:outline-none cursor-default"
-                aria-label="Hidden Refresh Button"
-            />
-
             {/* Header */}
             <div className="text-center mb-8 sm:mb-12 z-10">
-                <img
-                    src={logoUrl}
-                    alt="RHU Logo"
-                    className="h-24 sm:h-32 w-auto mx-auto mb-4 sm:mb-6 object-contain drop-shadow-md"
-                />
+                {/* LOGO ACTS AS THE HIDDEN RESTART BUTTON */}
+                <button
+                    onClick={() => window.location.reload()}
+                    className="focus:outline-none transition-transform active:scale-95 cursor-default"
+                    title="Reload Kiosk"
+                >
+                    <img
+                        src={logoUrl}
+                        alt="RHU Logo"
+                        className="h-24 sm:h-32 w-auto mx-auto mb-4 sm:mb-6 object-contain drop-shadow-md"
+                    />
+                </button>
                 <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter px-4">
                     {system_settings?.kiosk_title || "Gerona Rural Health Unit"}
                 </h1>
@@ -131,8 +130,7 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 type="default"
             >
                 <div className="flex flex-col items-center justify-center pb-8 pt-2">
-                    {/* Dark container to make the white Lottie pop, shifted upwards */}
-                    <div className="bg-slate-900 rounded-[3rem] p-6 mb-6 shadow-2xl relative -mt-8 sm:-mt-12">
+                    <div className="bg-slate-100 rounded-[3rem] p-6 mb-6 relative -mt-8 sm:-mt-12">
                         <Player
                             autoplay
                             loop
