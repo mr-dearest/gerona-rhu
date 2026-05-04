@@ -190,10 +190,14 @@ class AdminController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255|unique:service_settings,name',
-            'letter_prefix' => 'required|string|max:2',
+
+            'letter_prefix' => 'required|string|max:2|unique:service_settings,letter_prefix',
             'icon_string' => 'required|string',
             'color_theme' => 'required|string',
             'is_active' => 'required|boolean',
+        ], [
+
+            'letter_prefix.unique' => 'This ticket prefix is already used by another department.'
         ]);
 
         ServiceSetting::create($request->all());
@@ -242,11 +246,14 @@ class AdminController extends Controller
     public function updateSettings(Request $request, $id)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'letter_prefix' => 'required|string|max:2',
+
+            'name' => 'required|string|max:255|unique:service_settings,name,' . $id,
+            'letter_prefix' => 'required|string|max:2|unique:service_settings,letter_prefix,' . $id,
             'icon_string' => 'required|string',
             'color_theme' => 'required|string',
             'is_active' => 'required|boolean',
+        ], [
+            'letter_prefix.unique' => 'This ticket prefix is already used by another department.'
         ]);
 
         $service = ServiceSetting::findOrFail($id);
