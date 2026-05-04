@@ -1,4 +1,4 @@
-//resources\js\Pages\Admin\Settings.tsx
+//resources/js/Pages/Admin/Settings.tsx
 import React, { useState, useEffect } from "react";
 import { Head, useForm } from "@inertiajs/react";
 import { ServiceSetting, SystemSetting, PageProps } from "@/types";
@@ -143,6 +143,14 @@ export default function Settings({ services = [], system_settings }: Props) {
                     switchService(pendingServiceId);
                     setPendingServiceId(null);
                 }
+                toast.success("Department settings saved!", {
+                    icon: (
+                        <Icon
+                            icon="solar:check-circle-bold"
+                            className="text-emerald-600 text-xl"
+                        />
+                    ),
+                });
             },
         });
     };
@@ -153,6 +161,14 @@ export default function Settings({ services = [], system_settings }: Props) {
             preserveScroll: true,
             onSuccess: () => {
                 setDefaults();
+                toast.success("Department settings updated successfully!", {
+                    icon: (
+                        <Icon
+                            icon="solar:check-circle-bold"
+                            className="text-emerald-600 text-xl"
+                        />
+                    ),
+                });
             },
         });
     };
@@ -165,6 +181,14 @@ export default function Settings({ services = [], system_settings }: Props) {
             onSuccess: () => {
                 systemForm.setDefaults();
                 systemForm.reset("logo", "remove_logo");
+                toast.success("Global displays updated successfully!", {
+                    icon: (
+                        <Icon
+                            icon="solar:check-circle-bold"
+                            className="text-emerald-600 text-xl"
+                        />
+                    ),
+                });
             },
         });
     };
@@ -175,6 +199,14 @@ export default function Settings({ services = [], system_settings }: Props) {
             preserveScroll: true,
             onSuccess: () => {
                 closeAddModal();
+                toast.success("New department created successfully!", {
+                    icon: (
+                        <Icon
+                            icon="solar:check-circle-bold"
+                            className="text-emerald-600 text-xl"
+                        />
+                    ),
+                });
             },
         });
     };

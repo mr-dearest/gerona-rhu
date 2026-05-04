@@ -383,4 +383,48 @@ class AdminController extends Controller
             return back()->withErrors(['error' => 'Import failed. Ensure the file is a valid Gerona RHU export.']);
         }
     }
+    public function exportTodaySummary()
+    {
+
+        $summary = \App\Models\QueueTicket::with('service')
+            ->whereDate('created_at', today())
+            ->whereIn('status', ['completed', 'skipped'])
+            ->selectRaw('service_id, status, count(*) as total')
+            ->groupBy('service_id', 'status')
+            ->get();
+
+        $data = [];
+
+        foreach ($summary as $item) {
+            $deptName = $item->service->name ?? 'Unknown';
+
+            if (!isset($data[$deptName])) {
+                $data[$deptName] = [
+                    'Department' => $deptName,
+                    'Completed Patients' => 0,
+                    'Skipped Patients' => 0,
+                    'Total Handled' => 0
+                ];
+            }
+
+            if ($item->status === 'completed') {
+                $data[$deptName]['Completed Patients'] = $item->total;
+            } elseif ($item->status === 'skipped') {
+                $data[$deptName]['Skipped Patients'] = $item->total;
+            }
+
+            $data[$deptName]['Total Handled'] += $item->total;
+        }
+
+        if (empty($data)) {
+            return back()->with('error', 'No tickets have been processed today yet.');
+        }
+
+        $filename = 'RHU_Summary_' . now()->format('Y_m_d') . '.xlsx';
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\TodaySummaryExport(collect($data)),
+            $filename
+        );
+    }
 }

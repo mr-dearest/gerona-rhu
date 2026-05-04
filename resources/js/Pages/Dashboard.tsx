@@ -70,17 +70,9 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
     };
 
     const handleExportToday = () => {
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, "0");
-        const dd = String(today.getDate()).padStart(2, "0");
-        const todayFormatted = `${yyyy}-${mm}-${dd}`;
+        window.location.href = route("admin.reports.summary");
 
-        window.location.href = route("admin.reports.export", {
-            day: todayFormatted,
-        });
-
-        toast.success("Downloading today's queue report...", {
+        toast.success("Downloading today's summary report...", {
             icon: (
                 <Icon
                     icon="solar:file-download-bold"
@@ -255,7 +247,7 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                             </div>
 
                             <span className="font-semibold text-slate-700">
-                                Export Today
+                                Export Summary of Today
                             </span>
                         </button>
 

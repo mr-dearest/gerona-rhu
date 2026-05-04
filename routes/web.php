@@ -62,6 +62,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('/admin/reports', [AdminController::class, 'reports'])->name('admin.reports');
         Route::get('/admin/reports/export', [AdminController::class, 'exportFiltered'])->name('admin.reports.export');
+        Route::get('/admin/reports/summary', [\App\Http\Controllers\AdminController::class, 'exportTodaySummary'])->name('admin.reports.summary');
 
         Route::post('/admin/settings', [AdminController::class, 'storeSettings'])->name('admin.settings.store');
 
