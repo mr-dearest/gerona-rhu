@@ -1,5 +1,16 @@
 // desktop-staff/preload.cjs
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webFrame } = require("electron");
+
+window.addEventListener("wheel", (e) => {
+    if (e.ctrlKey) {
+        const currentZoom = webFrame.getZoomFactor();
+        if (e.deltaY > 0) {
+            webFrame.setZoomFactor(Math.max(currentZoom - 0.1, 0.5));
+        } else {
+            webFrame.setZoomFactor(Math.min(currentZoom + 0.1, 3.0));
+        }
+    }
+});
 
 contextBridge.exposeInMainWorld("electronAPI", {
     onConnectionFailed: (callback) =>

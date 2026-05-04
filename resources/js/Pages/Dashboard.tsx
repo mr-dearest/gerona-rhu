@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import { useState, useEffect } from "react";
 import ConfirmDeleteModal from "@/Components/ConfirmDeleteModal";
 import toast from "react-hot-toast";
+
 interface QueueInfo {
     waitingCount: number;
 }
@@ -68,6 +69,27 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
         }, 1500);
     };
 
+    const handleExportToday = () => {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        const todayFormatted = `${yyyy}-${mm}-${dd}`;
+
+        window.location.href = route("admin.reports.export", {
+            day: todayFormatted,
+        });
+
+        toast.success("Downloading today's queue report...", {
+            icon: (
+                <Icon
+                    icon="solar:file-download-bold"
+                    className="text-emerald-600 text-xl"
+                />
+            ),
+        });
+    };
+
     const hour = currentTime.getHours();
 
     let greeting = "Good Evening";
@@ -84,7 +106,7 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
         iconColor = "text-orange-600 bg-orange-50";
     }
 
-    const staffLink = `${window.location.origin}/queue-control`;
+    const staffLink = `${window.location.origin}`;
 
     if (user.role === "staff") {
         return (
@@ -224,6 +246,19 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                             </span>
                         </Link>
 
+                        <button
+                            onClick={handleExportToday}
+                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1 cursor-pointer"
+                        >
+                            <div className="p-3 rounded-full bg-indigo-50 text-indigo-700 group-hover:bg-indigo-700 group-hover:text-white transition-colors">
+                                <Icon icon="solar:document-bold" width="26" />
+                            </div>
+
+                            <span className="font-semibold text-slate-700">
+                                Export Today
+                            </span>
+                        </button>
+
                         <Link
                             href={route("admin.reports")}
                             className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1"
@@ -240,22 +275,9 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                             </span>
                         </Link>
 
-                        <Link
-                            href={route("admin.settings")}
-                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1"
-                        >
-                            <div className="p-3 rounded-full bg-slate-100 text-slate-700 group-hover:bg-slate-700 group-hover:text-white transition-colors">
-                                <Icon icon="solar:settings-bold" width="26" />
-                            </div>
-
-                            <span className="font-semibold text-slate-700">
-                                Settings
-                            </span>
-                        </Link>
-
                         <button
                             onClick={() => setIsResetModalOpen(true)}
-                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1"
+                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1 cursor-pointer"
                         >
                             <div className="p-3 rounded-full bg-red-50 text-red-700 group-hover:bg-red-700 group-hover:text-white transition-colors">
                                 <Icon icon="solar:archive-bold" width="26" />

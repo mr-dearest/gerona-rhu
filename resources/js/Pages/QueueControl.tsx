@@ -1,3 +1,4 @@
+//resources\js\Pages\QueueControl.tsx
 import React, { useState, useEffect } from "react";
 import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
@@ -31,6 +32,26 @@ export default function QueueControl({
             setActiveService(services[0].name);
         }
     }, [services, activeService]);
+
+    useEffect(() => {
+        const echo = (window as any).Echo;
+
+        if (echo) {
+            const channel = echo.channel("queue").listen("QueueUpdated", () => {
+                console.log(
+                    "WebSocket Event Received! Fetching new tickets...",
+                );
+
+                router.reload({
+                    only: ["tickets"],
+                });
+            });
+
+            return () => {
+                channel.stopListening("QueueUpdated");
+            };
+        }
+    }, []);
 
     if (services.length === 0) {
         return (
@@ -99,7 +120,6 @@ export default function QueueControl({
         router.post(route("queue.recall"), { id }, { preserveScroll: true });
     };
 
-    // --- NEW: Monitor Pop-up Logic ---
     const openMonitorWindow = (allDepartments: boolean = false) => {
         const url = allDepartments
             ? route("monitor")
@@ -107,7 +127,7 @@ export default function QueueControl({
 
         window.open(
             url,
-            "RHUMonitor", // Keeps the same window name so it reuses the popup instead of opening dozens
+            "RHUMonitor",
             "width=1280,height=720,menubar=no,toolbar=no,status=no",
         );
     };
@@ -285,7 +305,6 @@ export default function QueueControl({
                                         </div>
                                     </div>
 
-                                    {/* CASTING AND CALL CONTROLS */}
                                     <div className="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
                                         <div className="flex bg-blue-50 rounded-xl p-1 border border-blue-100 shadow-sm w-full sm:w-auto">
                                             <button

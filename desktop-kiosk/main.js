@@ -26,6 +26,18 @@ function createWindow() {
 
     const menuTemplate = [
         {
+            label: "Edit",
+            submenu: [
+                { role: "undo" },
+                { role: "redo" },
+                { type: "separator" },
+                { role: "cut" },
+                { role: "copy" },
+                { role: "paste" },
+                { role: "selectAll" },
+            ],
+        },
+        {
             label: "Settings",
             submenu: [
                 {
@@ -49,6 +61,11 @@ function createWindow() {
             submenu: [
                 { role: "reload" },
                 { role: "forceReload" },
+                { type: "separator" },
+                // FIX: Added standard zoom shortcuts
+                { role: "resetZoom" },
+                { role: "zoomIn" },
+                { role: "zoomOut" },
                 { type: "separator" },
                 { role: "togglefullscreen" },
             ],

@@ -39,6 +39,18 @@ function createWindow() {
 
     const menuTemplate = [
         {
+            label: "Edit",
+            submenu: [
+                { role: "undo" },
+                { role: "redo" },
+                { type: "separator" },
+                { role: "cut" },
+                { role: "copy" },
+                { role: "paste" },
+                { role: "selectAll" },
+            ],
+        },
+        {
             label: "Settings",
             submenu: [
                 {
@@ -63,6 +75,11 @@ function createWindow() {
                 { role: "reload" },
                 { role: "forceReload" },
                 { role: "toggleDevTools" },
+                { type: "separator" },
+
+                { role: "resetZoom" },
+                { role: "zoomIn" },
+                { role: "zoomOut" },
                 { type: "separator" },
                 { role: "togglefullscreen" },
             ],

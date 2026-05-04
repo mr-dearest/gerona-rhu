@@ -178,6 +178,13 @@ export default function Reports({
         });
     };
 
+    // Determine if any filter is currently active
+    const isFiltered =
+        filterDept !== "all" ||
+        filterYear !== "all" ||
+        filterMonth !== "all" ||
+        filterDay !== "";
+
     return (
         <AuthenticatedLayout>
             <Head title="Database Queue Records" />
@@ -203,13 +210,18 @@ export default function Reports({
                         Database Queue Records
                         <span
                             className="bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] px-2 py-0.5 rounded flex items-center gap-1.5 font-black tabular-nums tracking-widest shadow-sm ml-3"
-                            title="Total Database Records"
+                            title={
+                                isFiltered
+                                    ? "Total Filtered Records"
+                                    : "Total Database Records"
+                            }
                         >
                             <Icon
                                 icon="solar:database-bold-duotone"
                                 width="14"
                             />
-                            {totalSystemRecords.toLocaleString()}
+                            {/* Updated to dynamically show the filtered total */}
+                            {(tickets?.total || 0).toLocaleString()}
                         </span>
                     </h1>
 
