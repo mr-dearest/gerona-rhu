@@ -90,7 +90,16 @@ function createWindow() {
     mainWindow.setMenu(menu);
 
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-        return { action: "allow" };
+        return {
+            action: "allow",
+            overrideBrowserWindowOptions: {
+                webPreferences: {
+                    nodeIntegration: false,
+                    contextIsolation: true,
+                    preload: path.join(__dirname, "preload.cjs"),
+                },
+            },
+        };
     });
 
     const loadServer = (ip) => {
@@ -155,18 +164,21 @@ function createWindow() {
         loadServer(ip);
     });
 
-    ipcMain.on("zoom-in", () => {
-        const currentZoom = mainWindow.webContents.getZoomFactor();
-        mainWindow.webContents.setZoomFactor(Math.min(currentZoom + 0.1, 3.0));
+    // FIX 2: Use event.sender so it zooms the specific window that clicked the button
+    ipcMain.on("zoom-in", (event) => {
+        const senderContents = event.sender;
+        const currentZoom = senderContents.getZoomFactor();
+        senderContents.setZoomFactor(Math.min(currentZoom + 0.1, 3.0));
     });
 
-    ipcMain.on("zoom-out", () => {
-        const currentZoom = mainWindow.webContents.getZoomFactor();
-        mainWindow.webContents.setZoomFactor(Math.max(currentZoom - 0.1, 0.5));
+    ipcMain.on("zoom-out", (event) => {
+        const senderContents = event.sender;
+        const currentZoom = senderContents.getZoomFactor();
+        senderContents.setZoomFactor(Math.max(currentZoom - 0.1, 0.5));
     });
 
-    ipcMain.on("reset-zoom", () => {
-        mainWindow.webContents.setZoomFactor(1.0);
+    ipcMain.on("reset-zoom", (event) => {
+        event.sender.setZoomFactor(1.0);
     });
 }
 

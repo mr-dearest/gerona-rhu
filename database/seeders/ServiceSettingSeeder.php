@@ -1,5 +1,5 @@
 <?php
-
+//database\seeders\ServiceSettingSeeder.php
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -29,7 +29,7 @@ class ServiceSettingSeeder extends Seeder
                 'letter_prefix' => 'C',
                 'icon_string' => 'solar:stethoscope-bold-duotone',
                 'color_theme' => 'bg-indigo-900',
-                'is_active' => false, // Example of a closed service
+                'is_active' => false,
             ]
         ];
 

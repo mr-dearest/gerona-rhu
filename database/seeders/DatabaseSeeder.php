@@ -1,5 +1,5 @@
 <?php
-
+//database\seeders\DatabaseSeeder.php
 namespace Database\Seeders;
 
 use App\Models\User;
@@ -10,26 +10,32 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Create the default Admin Account
         User::factory()->create([
-            'name' => 'RHU Administrator',
+            'name' => 'RHU II-Admin',
             'username' => 'admin',
             'role' => 'admin',
             'email' => 'admin@rhu.gov.ph',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('Admin_123'),
         ]);
 
-        // 2. Create a default Staff Account
         User::factory()->create([
-            'name' => 'RHU Staff',
-            'username' => 'staff',
+            'name' => 'RHU II-Laboratory',
+            'username' => 'laboratory',
             'role' => 'staff',
-            'department' => 'Laboratory', // <--- FIX: Assigned them to a valid department
-            'email' => 'staff@rhu.gov.ph',
+            'department' => 'Laboratory',
+            'email' => 'laboratory@rhu.gov.ph',
+            'password' => Hash::make('Lab_123'),
+        ]);
+
+        User::factory()->create([
+            'name' => 'RHU II-X-Ray',
+            'username' => 'xray',
+            'role' => 'staff',
+            'department' => 'X-Ray',
+            'email' => 'xray@rhu.gov.ph',
             'password' => Hash::make('password'),
         ]);
 
-        // 3. Generate the Dynamic Display Settings
         $this->call([
             ServiceSettingSeeder::class,
         ]);
