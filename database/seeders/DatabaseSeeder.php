@@ -33,7 +33,7 @@ class DatabaseSeeder extends Seeder
             'role' => 'staff',
             'department' => 'X-Ray',
             'email' => 'xray@rhu.gov.ph',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('Xray_123'),
         ]);
 
         $this->call([
