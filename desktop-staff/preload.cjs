@@ -16,4 +16,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     onConnectionFailed: (callback) =>
         ipcRenderer.on("connection-failed", callback),
     saveIp: (ip) => ipcRenderer.send("save-ip", ip),
+
+    zoomIn: () => ipcRenderer.send("zoom-in"),
+    zoomOut: () => ipcRenderer.send("zoom-out"),
+    resetZoom: () => ipcRenderer.send("reset-zoom"),
 });

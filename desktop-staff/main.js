@@ -154,6 +154,20 @@ function createWindow() {
         fs.writeFileSync(configPath, JSON.stringify({ ip }));
         loadServer(ip);
     });
+
+    ipcMain.on("zoom-in", () => {
+        const currentZoom = mainWindow.webContents.getZoomFactor();
+        mainWindow.webContents.setZoomFactor(Math.min(currentZoom + 0.1, 3.0));
+    });
+
+    ipcMain.on("zoom-out", () => {
+        const currentZoom = mainWindow.webContents.getZoomFactor();
+        mainWindow.webContents.setZoomFactor(Math.max(currentZoom - 0.1, 0.5));
+    });
+
+    ipcMain.on("reset-zoom", () => {
+        mainWindow.webContents.setZoomFactor(1.0);
+    });
 }
 
 app.whenReady().then(createWindow);

@@ -48,6 +48,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/queue/recall', [AdminController::class, 'recall'])->name('queue.recall');
     Route::post('/queue/complete', [AdminController::class, 'complete'])->name('queue.complete');
 
+    Route::get('/admin/reports', [AdminController::class, 'reports'])->name('admin.reports');
+    Route::get('/admin/reports/export', [AdminController::class, 'exportFiltered'])->name('admin.reports.export');
+    Route::get('/admin/reports/summary', [\App\Http\Controllers\AdminController::class, 'exportTodaySummary'])->name('admin.reports.summary');
+
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/queue/reset', [AdminController::class, 'resetAndExport'])->name('admin.reset');
 
@@ -59,10 +63,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/admin/users', [UserController::class, 'store'])->name('users.store');
         Route::patch('/admin/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
-
-        Route::get('/admin/reports', [AdminController::class, 'reports'])->name('admin.reports');
-        Route::get('/admin/reports/export', [AdminController::class, 'exportFiltered'])->name('admin.reports.export');
-        Route::get('/admin/reports/summary', [\App\Http\Controllers\AdminController::class, 'exportTodaySummary'])->name('admin.reports.summary');
 
         Route::post('/admin/settings', [AdminController::class, 'storeSettings'])->name('admin.settings.store');
 

@@ -162,6 +162,30 @@ export default function Monitor() {
         <div className="min-h-screen bg-slate-100 text-slate-900 p-4 sm:p-6 flex flex-col relative pb-12">
             <Head title="Queue Monitor" />
 
+            <div className="fixed bottom-4 right-4 z-50 flex bg-white/60 backdrop-blur-md rounded-xl p-1 border border-slate-300 shadow-lg opacity-20 hover:opacity-100 transition-opacity duration-300">
+                <button
+                    onClick={() => (window as any).electronAPI?.zoomOut()}
+                    className="px-3 py-2 text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow"
+                    title="Zoom Out TV Monitor"
+                >
+                    <Icon icon="solar:minus-circle-bold" width="22" />
+                </button>
+                <button
+                    onClick={() => (window as any).electronAPI?.resetZoom()}
+                    className="px-3 py-2 text-sm font-black text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow mx-1"
+                    title="Reset Zoom"
+                >
+                    100%
+                </button>
+                <button
+                    onClick={() => (window as any).electronAPI?.zoomIn()}
+                    className="px-3 py-2 text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow"
+                    title="Zoom In TV Monitor"
+                >
+                    <Icon icon="solar:add-circle-bold" width="22" />
+                </button>
+            </div>
+
             <header className="bg-white border border-slate-200 rounded-2xl shadow-sm px-6 py-4 sm:px-8 sm:py-5 mb-6 z-10">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-6">
                     <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-left">

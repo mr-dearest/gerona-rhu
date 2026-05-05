@@ -1,5 +1,5 @@
 <?php
-
+//app\Events\QueueUpdated.php
 namespace App\Events;
 
 use Illuminate\Broadcasting\Channel;
@@ -19,7 +19,6 @@ class QueueUpdated implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
-        // We are broadcasting on a public channel named 'queue'
         return [
             new Channel('queue'),
         ];

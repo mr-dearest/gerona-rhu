@@ -1,4 +1,4 @@
-//resources\js\Pages\Dashboard.tsx
+//resources/js/Pages/Dashboard.tsx
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, usePage, router } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -125,16 +125,29 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                                 </span>
                             </p>
 
-                            <Link
-                                href={route("queue.control")}
-                                className="inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-black px-10 py-5 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 uppercase tracking-widest"
-                            >
-                                <Icon
-                                    icon="solar:play-circle-bold"
-                                    width="28"
-                                />
-                                Start Calling Patients
-                            </Link>
+                            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                                <Link
+                                    href={route("queue.control")}
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-black px-8 py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 uppercase tracking-widest"
+                                >
+                                    <Icon
+                                        icon="solar:play-circle-bold"
+                                        width="24"
+                                    />
+                                    Start Calling
+                                </Link>
+
+                                <button
+                                    onClick={handleExportToday}
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white border-2 border-indigo-100 hover:border-indigo-300 text-indigo-700 text-lg font-black px-8 py-4 rounded-2xl shadow-sm hover:shadow-md transition-all active:scale-95 uppercase tracking-widest cursor-pointer"
+                                >
+                                    <Icon
+                                        icon="solar:document-bold"
+                                        width="24"
+                                    />
+                                    Export My Report
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -20,15 +20,20 @@ class AdminController extends Controller
         $services = ServiceSetting::all();
         $settings = $services->keyBy('name');
 
+        $todayTickets = QueueTicket::whereDate('created_at', today())
+            ->whereIn('status', ['waiting', 'called'])
+            ->get()
+            ->groupBy('service_id');
+
         $queues = [];
         foreach ($services as $service) {
-
             $key = strtolower(str_replace([' ', '-'], '', $service->name));
+            $serviceTickets = $todayTickets->get($service->id, collect());
 
             $queues[$key] = [
-                'current' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'called')->orderBy('updated_at', 'desc')->first(),
-                'next' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'waiting')->oldest()->first(),
-                'waitingCount' => QueueTicket::where('service_id', $service->id)->whereDate('created_at', today())->where('status', 'waiting')->count()
+                'current' => $serviceTickets->where('status', 'called')->sortByDesc('updated_at')->first(),
+                'next' => $serviceTickets->where('status', 'waiting')->sortBy('created_at')->first(),
+                'waitingCount' => $serviceTickets->where('status', 'waiting')->count()
             ];
         }
 
@@ -37,7 +42,6 @@ class AdminController extends Controller
             'queues' => $queues
         ]);
     }
-
     public function queueControl(Request $request)
     {
         $user = $request->user();
@@ -264,36 +268,50 @@ class AdminController extends Controller
 
     public function reports(\Illuminate\Http\Request $request)
     {
+        $user = $request->user();
         $services = \App\Models\ServiceSetting::all();
 
-        $chartData = \App\Models\QueueTicket::select(
-            \Illuminate\Support\Facades\DB::raw('DATE(created_at) as date'),
-            'service_id',
-            \Illuminate\Support\Facades\DB::raw('count(*) as total')
-        )
-            ->with('service')
-            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
-            ->groupBy('date', 'service_id')
-            ->orderBy('date', 'asc')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'date' => $item->date,
-                    'department' => $item->service->name ?? 'Unknown',
-                    'total' => $item->total
-                ];
-            });
+        $chartData = collect([]);
+        if ($user->role === 'admin') {
+            $chartData = \App\Models\QueueTicket::select(
+                \Illuminate\Support\Facades\DB::raw('DATE(created_at) as date'),
+                'service_id',
+                \Illuminate\Support\Facades\DB::raw('count(*) as total')
+            )
+                ->with('service')
+                ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+                ->groupBy('date', 'service_id')
+                ->orderBy('date', 'asc')
+                ->get()
+                ->map(function ($item) {
+                    return [
+                        'date' => $item->date,
+                        'department' => $item->service->name ?? 'Unknown',
+                        'total' => $item->total
+                    ];
+                });
+        }
 
         $totalSystemRecords = \App\Models\QueueTicket::count();
 
-        $query = \App\Models\QueueTicket::with('service');
+        $query = \App\Models\QueueTicket::with('service')
+            ->whereIn('status', ['completed', 'skipped']);
 
-        $query->whereIn('status', ['completed', 'skipped']);
+        if ($user->role === 'staff') {
+            $staffService = \App\Models\ServiceSetting::where('name', $user->department)->first();
+            if ($staffService) {
+                $query->where('service_id', $staffService->id);
+            } else {
 
-        if ($request->filled('department') && $request->department !== 'all') {
-            $service = \App\Models\ServiceSetting::where('name', $request->department)->first();
-            if ($service) {
-                $query->where('service_id', $service->id);
+                $query->where('service_id', 0);
+            }
+        } else {
+
+            if ($request->filled('department') && $request->department !== 'all') {
+                $service = \App\Models\ServiceSetting::where('name', $request->department)->first();
+                if ($service) {
+                    $query->where('service_id', $service->id);
+                }
             }
         }
 
@@ -327,16 +345,28 @@ class AdminController extends Controller
 
     public function exportFiltered(Request $request)
     {
+        $user = $request->user();
         $query = \App\Models\QueueTicket::with('service')
             ->whereIn('status', ['completed', 'skipped']);
 
         $filenameParts = ['QueueRecords'];
 
-        if ($request->filled('department') && $request->department !== 'all') {
-            $service = \App\Models\ServiceSetting::where('name', $request->department)->first();
-            if ($service) {
-                $query->where('service_id', $service->id);
-                $filenameParts[] = str_replace(' ', '', $request->department);
+        if ($user->role === 'staff') {
+            $staffService = \App\Models\ServiceSetting::where('name', $user->department)->first();
+            if ($staffService) {
+                $query->where('service_id', $staffService->id);
+                $filenameParts[] = str_replace(' ', '', $staffService->name);
+            } else {
+                return back()->with('error', 'Invalid department assignment.');
+            }
+        } else {
+
+            if ($request->filled('department') && $request->department !== 'all') {
+                $service = \App\Models\ServiceSetting::where('name', $request->department)->first();
+                if ($service) {
+                    $query->where('service_id', $service->id);
+                    $filenameParts[] = str_replace(' ', '', $request->department);
+                }
             }
         }
 
@@ -383,16 +413,27 @@ class AdminController extends Controller
             return back()->withErrors(['error' => 'Import failed. Ensure the file is a valid Gerona RHU export.']);
         }
     }
-    public function exportTodaySummary()
-    {
 
-        $summary = \App\Models\QueueTicket::with('service')
+    public function exportTodaySummary(\Illuminate\Http\Request $request)
+    {
+        $user = $request->user();
+
+        $query = \App\Models\QueueTicket::with('service')
             ->whereDate('created_at', today())
             ->whereIn('status', ['completed', 'skipped'])
             ->selectRaw('service_id, status, count(*) as total')
-            ->groupBy('service_id', 'status')
-            ->get();
+            ->groupBy('service_id', 'status');
 
+        if ($user->role === 'staff') {
+            $staffService = \App\Models\ServiceSetting::where('name', $user->department)->first();
+            if ($staffService) {
+                $query->where('service_id', $staffService->id);
+            } else {
+                return back()->with('error', 'Invalid department assignment.');
+            }
+        }
+
+        $summary = $query->get();
         $data = [];
 
         foreach ($summary as $item) {

@@ -60,21 +60,25 @@ class QueueController extends Controller
         }
 
         $activeServices = $query->get();
+        $serviceIds = $activeServices->pluck('id');
         $systemSettings = SystemSetting::firstOrCreate(['id' => 1]);
+
+        $todayTickets = QueueTicket::whereIn('service_id', $serviceIds)
+            ->whereDate('created_at', today())
+            ->whereIn('status', ['waiting', 'called'])
+            ->get()
+            ->groupBy('service_id');
+
         $queues = [];
 
         foreach ($activeServices as $service) {
 
-            $current = QueueTicket::where('service_id', $service->id)
-                ->whereDate('created_at', today())
-                ->where('status', 'called')
-                ->orderBy('updated_at', 'desc')
-                ->first();
+            $serviceTickets = $todayTickets->get($service->id, collect());
 
-            $nextTickets = QueueTicket::where('service_id', $service->id)
-                ->whereDate('created_at', today())
-                ->where('status', 'waiting')
-                ->oldest()
+            $current = $serviceTickets->where('status', 'called')->sortByDesc('updated_at')->first();
+
+            $nextTickets = $serviceTickets->where('status', 'waiting')
+                ->sortBy('created_at')
                 ->take(4)
                 ->pluck('ticket_number');
 
