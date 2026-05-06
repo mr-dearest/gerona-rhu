@@ -1,17 +1,18 @@
 @echo off
 setlocal enabledelayedexpansion
-title ServerGerona - RHU Queue System
+title ServerQueue System
 color 0A
 
 for /f "delims=[] tokens=2" %%a in ('ping -4 -n 1 %ComputerName% ^| findstr [') do set IP=%%a
 
 echo ===================================================
-echo      GERONA RHU II QUEUE SYSTEM - SERVER CONTROL
+echo      QUEUE SYSTEM - SERVER CONTROL
 echo ===================================================
 echo.
 echo    Tell the Staff and Kiosk devices to connect to:
 echo    http://!IP!:8000
 echo.
+echo    Shoutout to My Dearest Beloved Miss:
 echo ===================================================
 echo.
 
