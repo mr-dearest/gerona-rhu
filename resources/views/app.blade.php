@@ -7,7 +7,14 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v={{ time() }}">
+        @php
+            $settings = \App\Models\SystemSetting::first();
+            $faviconUrl = $settings && $settings->logo_path
+                ? asset('storage/' . $settings->logo_path)
+                : asset('favicon.ico');
+        @endphp
+
+        <link rel="icon" href="{{ $faviconUrl }}?v={{ time() }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />

@@ -1,22 +1,22 @@
 {
-    "name": "gerona-rhu-staff",
+    "name": "gerona-queue-staff",
     "version": "1.0.0",
-    "description": "ClientGerona - RHU Queue Staff Controls",
+    "description": "ClientGerona - Queue Staff Controls",
     "main": "main.js",
-    "author": "Gerona RHU",
+    "author": "Mr.Dearest (Shoutout to My Dearest Beloved Miss)",
     "scripts": {
         "start": "electron .",
         "build": "electron-builder --win"
     },
     "build": {
         "appId": "com.geronamanagementsystem.client.staff",
-        "productName": "RHU Staff Client",
+        "productName": "Queue Staff Client",
         "directories": {
             "output": "dist"
         },
         "win": {
             "target": "nsis",
-            "icon": "RHULogo.png"
+            "icon": "QueueLogo.png"
         },
         "nsis": {
             "oneClick": false,

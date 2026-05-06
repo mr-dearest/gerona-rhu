@@ -14,7 +14,6 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
-
     public function index()
     {
         $services = ServiceSetting::all();
@@ -42,6 +41,7 @@ class AdminController extends Controller
             'queues' => $queues
         ]);
     }
+
     public function queueControl(Request $request)
     {
         $user = $request->user();
@@ -87,7 +87,7 @@ class AdminController extends Controller
 
         $service = ServiceSetting::where('name', $request->service_name)->firstOrFail();
 
-        DB::transaction(function () use ($service) {
+        DB::transaction(function () use ($service, &$nextTicket) {
             QueueTicket::where('service_id', $service->id)
                 ->where('status', 'called')
                 ->lockForUpdate()
@@ -104,7 +104,13 @@ class AdminController extends Controller
                 $nextTicket->update(['status' => 'called', 'updated_at' => now()]);
             }
         });
+
         \App\Events\QueueUpdated::dispatch();
+
+        if (isset($nextTicket) && $nextTicket) {
+            \App\Models\AuditLog::record('CALLED PATIENT', "Called ticket {$nextTicket->ticket_number} for {$service->name}");
+        }
+
         return back()->with('success', "Next patient called.");
     }
 
@@ -125,7 +131,10 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['status' => 'skipped']);
         });
+
         \App\Events\QueueUpdated::dispatch();
+        \App\Models\AuditLog::record('SKIPPED PATIENT', "Skipped ticket {$ticket->ticket_number} at {$ticket->service->name}");
+
         return back();
     }
 
@@ -146,7 +155,10 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['status' => 'completed']);
         });
+
         \App\Events\QueueUpdated::dispatch();
+        \App\Models\AuditLog::record('COMPLETED PATIENT', "Completed ticket {$ticket->ticket_number} at {$ticket->service->name}");
+
         return back();
     }
 
@@ -167,26 +179,44 @@ class AdminController extends Controller
                 ->lockForUpdate()
                 ->update(['updated_at' => now()]);
         });
+
         \App\Events\QueueUpdated::dispatch();
+        \App\Models\AuditLog::record('RECALLED PATIENT', "Recalled ticket {$ticket->ticket_number} at {$ticket->service->name}");
+
         return back()->with('success', 'Patient recalled.');
     }
 
     public function resetAndExport()
     {
+        // Mark pending tickets as skipped
         QueueTicket::whereDate('created_at', today())
-            ->whereNotIn('status', ['completed', 'skipped'])
+            ->whereNotIn('status', ['completed', 'skipped', 'reset'])
             ->update(['status' => 'skipped']);
 
+        // Fetch actual tickets for export (exclude hidden reset markers)
         $tickets = QueueTicket::with('service')
             ->whereDate('created_at', today())
-            ->whereIn('status', ['completed', 'skipped'])
+            ->where('status', '!=', 'reset')
             ->get();
+
+        // Plant "reset" markers so numbering restarts
+        $services = ServiceSetting::all();
+        foreach ($services as $service) {
+            QueueTicket::create([
+                'service_id' => $service->id,
+                'ticket_number' => 'RESET',
+                'status' => 'reset'
+            ]);
+        }
+
         \App\Events\QueueUpdated::dispatch();
+        \App\Models\AuditLog::record('MANUAL RESET', "Manually triggered an end-of-day reset and data export.");
+
         if ($tickets->isEmpty()) {
             return back()->with('error', 'No tickets today to export.');
         }
 
-        $filename = 'RHU_Queue_Report_' . now()->format('Y_m_d') . '.xlsx';
+        $filename = 'RHU2_Queue_Report_' . now()->format('Y_m_d_His') . '.xlsx';
         return Excel::download(new QueueExport($tickets), $filename);
     }
 
@@ -194,18 +224,15 @@ class AdminController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255|unique:service_settings,name',
-
             'letter_prefix' => 'required|string|max:2|unique:service_settings,letter_prefix',
             'icon_string' => 'required|string',
             'color_theme' => 'required|string',
             'is_active' => 'required|boolean',
         ], [
-
             'letter_prefix.unique' => 'This ticket prefix is already used by another department.'
         ]);
 
         ServiceSetting::create($request->all());
-
         return back()->with('success', 'New service department created successfully.');
     }
 
@@ -228,11 +255,11 @@ class AdminController extends Controller
             'monitor_title' => 'required|string|max:255',
             'monitor_subtitle' => 'required|string|max:255',
             'monitor_waiting_title' => 'required|string|max:255',
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ]);
 
         $settings = SystemSetting::firstOrCreate(['id' => 1]);
-        $data = $request->except('logo');
+        $data = $request->except(['logo', 'remove_logo']);
 
         if ($request->hasFile('logo')) {
             if ($settings->logo_path) {
@@ -240,6 +267,11 @@ class AdminController extends Controller
             }
             $path = $request->file('logo')->store('logos', 'public');
             $data['logo_path'] = $path;
+        } elseif ($request->boolean('remove_logo')) {
+            if ($settings->logo_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($settings->logo_path);
+            }
+            $data['logo_path'] = null;
         }
 
         $settings->update($data);
@@ -250,7 +282,6 @@ class AdminController extends Controller
     public function updateSettings(Request $request, $id)
     {
         $request->validate([
-
             'name' => 'required|string|max:255|unique:service_settings,name,' . $id,
             'letter_prefix' => 'required|string|max:2|unique:service_settings,letter_prefix,' . $id,
             'icon_string' => 'required|string',
@@ -302,11 +333,9 @@ class AdminController extends Controller
             if ($staffService) {
                 $query->where('service_id', $staffService->id);
             } else {
-
                 $query->where('service_id', 0);
             }
         } else {
-
             if ($request->filled('department') && $request->department !== 'all') {
                 $service = \App\Models\ServiceSetting::where('name', $request->department)->first();
                 if ($service) {
@@ -360,7 +389,6 @@ class AdminController extends Controller
                 return back()->with('error', 'Invalid department assignment.');
             }
         } else {
-
             if ($request->filled('department') && $request->department !== 'all') {
                 $service = \App\Models\ServiceSetting::where('name', $request->department)->first();
                 if ($service) {
@@ -410,7 +438,7 @@ class AdminController extends Controller
             \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\QueueImport, $request->file('file'));
             return back()->with('success', 'Historical queue data restored successfully.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Import failed. Ensure the file is a valid Gerona RHU export.']);
+            return back()->withErrors(['error' => 'Import failed. Ensure the file is a valid Gerona RHU2 export.']);
         }
     }
 
@@ -461,7 +489,7 @@ class AdminController extends Controller
             return back()->with('error', 'No tickets have been processed today yet.');
         }
 
-        $filename = 'RHU_Summary_' . now()->format('Y_m_d') . '.xlsx';
+        $filename = 'RHU2_Summary_' . now()->format('Y_m_d') . '.xlsx';
 
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\TodaySummaryExport(collect($data)),

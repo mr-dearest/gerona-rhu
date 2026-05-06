@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 
 class QueueController extends Controller
 {
-
     public function generateTicket(Request $request)
     {
         $request->validate([
@@ -26,7 +25,17 @@ class QueueController extends Controller
                 ->orderBy('id', 'desc')
                 ->first();
 
-            $nextNumber = $latestTicket ? ((int) explode('-', $latestTicket->ticket_number)[1] + 1) : 1;
+            $nextNumber = 1;
+            if ($latestTicket) {
+                if ($latestTicket->status === 'reset' || $latestTicket->ticket_number === 'RESET') {
+                    $nextNumber = 1;
+                } else {
+                    $parts = explode('-', $latestTicket->ticket_number);
+                    if (count($parts) > 1) {
+                        $nextNumber = (int) $parts[1] + 1;
+                    }
+                }
+            }
 
             return QueueTicket::create([
                 'service_id' => $service->id,
@@ -41,7 +50,9 @@ class QueueController extends Controller
             ['id' => 1],
             ['kiosk_title' => 'Gerona RHU II']
         );
+
         \App\Events\QueueUpdated::dispatch();
+
         return response()->json([
             'success' => true,
             'ticket' => $ticket,
@@ -72,7 +83,6 @@ class QueueController extends Controller
         $queues = [];
 
         foreach ($activeServices as $service) {
-
             $serviceTickets = $todayTickets->get($service->id, collect());
 
             $current = $serviceTickets->where('status', 'called')->sortByDesc('updated_at')->first();

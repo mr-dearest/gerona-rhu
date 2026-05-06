@@ -16,7 +16,7 @@ function createWindow() {
         width: 1024,
         height: 768,
         autoHideMenuBar: true,
-        icon: path.join(app.getAppPath(), "public", "images", "RHULogo.png"),
+        icon: path.join(app.getAppPath(), "public", "images", "QueueLogo.png"),
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
@@ -62,7 +62,6 @@ function createWindow() {
                 { role: "reload" },
                 { role: "forceReload" },
                 { type: "separator" },
-                // FIX: Added standard zoom shortcuts
                 { role: "resetZoom" },
                 { role: "zoomIn" },
                 { role: "zoomOut" },
@@ -217,7 +216,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
         </style>
       </head>
       <body>
-        <div class="header">${ticketData.rhu_name || "GERONA RURAL HEALTH UNIT"}</div>
+        <div class="header">${ticketData.rhu_name || "GERONA QUEUE SYSTEM"}</div>
         <div class="dept">${ticketData.department || ""}</div>
 
         <div class="ticket">${ticketData.ticket_number}</div>

@@ -1,4 +1,4 @@
-//desktop-staff\main.js
+// desktop-staff/main.js
 const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -10,7 +10,10 @@ process.on("unhandledRejection", (error) =>
     console.error("Unhandled Rejection:", error),
 );
 
-const configPath = path.join(app.getPath("userData"), "rhu-server-config.json");
+const configPath = path.join(
+    app.getPath("userData"),
+    "queue-server-config.json",
+);
 
 if (fs.existsSync(configPath)) {
     try {
@@ -29,7 +32,7 @@ function createWindow() {
         width: 1280,
         height: 800,
         autoHideMenuBar: true,
-        icon: path.join(__dirname, "RHULogo.png"),
+        icon: path.join(__dirname, "QueueLogo.png"),
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
@@ -164,7 +167,6 @@ function createWindow() {
         loadServer(ip);
     });
 
-    // FIX 2: Use event.sender so it zooms the specific window that clicked the button
     ipcMain.on("zoom-in", (event) => {
         const senderContents = event.sender;
         const currentZoom = senderContents.getZoomFactor();

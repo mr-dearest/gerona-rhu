@@ -34,6 +34,8 @@ interface DashboardProps {
 
 export default function Dashboard({ queues, auth }: DashboardProps) {
     const user = auth.user;
+    const { system_settings } = usePage<any>().props;
+    const mainTitle = system_settings?.kiosk_title || "RHU Gerona";
 
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
@@ -103,7 +105,7 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
     if (user.role === "staff") {
         return (
             <AuthenticatedLayout>
-                <Head title="Staff Dashboard" />
+                <Head title={`Staff Dashboard - ${mainTitle}`} />
                 <div className="py-10 bg-slate-100 min-h-screen">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200 text-center p-10 relative">
@@ -157,7 +159,7 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
 
     return (
         <AuthenticatedLayout>
-            <Head title="Dashboard - RHU Gerona" />
+            <Head title={`Dashboard - ${mainTitle}`} />
 
             <div className="py-6 sm:py-10 bg-slate-100 min-h-screen">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -218,7 +220,8 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                                 </h2>
 
                                 <p className="text-slate-600 mt-1 font-medium">
-                                    Welcome to the RHU Queue Management System.
+                                    Welcome to the {mainTitle} Queue Management
+                                    System.
                                 </p>
                             </div>
 

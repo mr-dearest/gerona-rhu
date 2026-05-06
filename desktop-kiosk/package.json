@@ -1,22 +1,22 @@
 {
-    "name": "gerona-rhu-kiosk",
+    "name": "gerona-queue-kiosk",
     "version": "1.0.0",
-    "description": "ClientGerona - RHU Queue Kiosk Terminal",
+    "description": "ClientGerona - Queue Kiosk Terminal",
     "main": "main.js",
-    "author": "Gerona RHU",
+    "author": "Mr.Dearest (Shoutout to My Dearest Beloved Miss)",
     "scripts": {
         "start": "electron .",
         "build": "electron-builder --win"
     },
     "build": {
         "appId": "com.geronamanagementsystem.client.kiosk",
-        "productName": "RHU Kiosk",
+        "productName": "Queue Kiosk",
         "directories": {
             "output": "dist"
         },
         "win": {
             "target": "nsis",
-            "icon": "RHULogo.png"
+            "icon": "QueueLogo.png"
         },
         "nsis": {
             "oneClick": false,

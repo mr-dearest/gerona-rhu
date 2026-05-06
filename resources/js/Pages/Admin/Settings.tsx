@@ -190,6 +190,21 @@ export default function Settings({ services = [], system_settings }: Props) {
                     ),
                 });
             },
+
+            onError: (errors) => {
+                toast.error(
+                    errors.logo ||
+                        "Failed to update settings. Please check your inputs.",
+                    {
+                        icon: (
+                            <Icon
+                                icon="solar:danger-circle-bold"
+                                className="text-rose-600 text-xl"
+                            />
+                        ),
+                    },
+                );
+            },
         });
     };
 

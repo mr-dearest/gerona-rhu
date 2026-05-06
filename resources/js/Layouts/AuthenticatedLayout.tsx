@@ -1,4 +1,4 @@
-//resources\js\Layouts\AuthenticatedLayout.tsx
+//resources/js/Layouts/AuthenticatedLayout.tsx
 import { Link, usePage } from "@inertiajs/react";
 import { PropsWithChildren, ReactNode } from "react";
 import { PageProps } from "@/types";
@@ -8,8 +8,14 @@ export default function AuthenticatedLayout({
     header,
     children,
 }: PropsWithChildren<{ header?: ReactNode }>) {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, system_settings } = usePage<any>().props;
     const user = auth.user;
+
+    const logoUrl = system_settings?.logo_path
+        ? `/storage/${system_settings.logo_path}`
+        : "/images/RHULogo.png";
+
+    const mainTitle = system_settings?.kiosk_title || "GERONA RHU II";
 
     return (
         <div className="min-h-screen bg-slate-100">
@@ -20,12 +26,13 @@ export default function AuthenticatedLayout({
                     <div className="flex h-16 items-center justify-between">
                         <Link href="/" className="flex items-center gap-3">
                             <img
-                                src="/images/RHULogo.png"
-                                className="h-10 w-10 rounded-full bg-white object-cover border-2 border-white"
+                                src={logoUrl}
+                                className="h-10 w-10 rounded-full bg-white object-contain border-2 border-white"
+                                alt="System Logo"
                             />
                             <div className="leading-tight">
-                                <p className="text-white font-bold text-sm tracking-wide">
-                                    GERONA RHU II
+                                <p className="text-white font-bold text-sm tracking-wide uppercase">
+                                    {mainTitle}
                                 </p>
                                 <p className="text-emerald-200 text-[10px] uppercase">
                                     Queue System
