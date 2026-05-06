@@ -1,4 +1,4 @@
-//resources\js\Pages\Monitor.tsx
+//resources/js/Pages/Monitor.tsx
 import React, { useEffect, useRef, useState } from "react";
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -19,6 +19,9 @@ export default function Monitor() {
     );
     const [currentTime, setCurrentTime] = useState(new Date());
     const [bellAnimation, setBellAnimation] = useState<any>(null);
+
+    // NEW: State to track the zoom percentage in the UI
+    const [zoomLevel, setZoomLevel] = useState(100);
 
     const previousTimestamps = useRef<Record<number, number | null>>({});
     const chimeRef = useRef<HTMLAudioElement | null>(null);
@@ -89,6 +92,22 @@ export default function Monitor() {
             channel.stopListening("QueueUpdated");
             clearInterval(clockInterval);
         };
+    }, []);
+
+    // NEW: Listen for Ctrl + Scroll to update the zoom text even if buttons aren't clicked
+    useEffect(() => {
+        const handleWheel = (e: WheelEvent) => {
+            if (e.ctrlKey) {
+                if (e.deltaY > 0) {
+                    setZoomLevel((prev) => Math.max(prev - 10, 50));
+                } else {
+                    setZoomLevel((prev) => Math.min(prev + 10, 300));
+                }
+            }
+        };
+
+        window.addEventListener("wheel", handleWheel);
+        return () => window.removeEventListener("wheel", handleWheel);
     }, []);
 
     useEffect(() => {
@@ -162,23 +181,33 @@ export default function Monitor() {
         <div className="min-h-screen bg-slate-100 text-slate-900 p-4 sm:p-6 flex flex-col relative pb-12">
             <Head title="Queue Monitor" />
 
+            {/* DISCREET FLOATING ZOOM CONTROLS */}
             <div className="fixed bottom-4 right-4 z-50 flex bg-white/60 backdrop-blur-md rounded-xl p-1 border border-slate-300 shadow-lg opacity-20 hover:opacity-100 transition-opacity duration-300">
                 <button
-                    onClick={() => (window as any).electronAPI?.zoomOut()}
+                    onClick={() => {
+                        (window as any).electronAPI?.zoomOut();
+                        setZoomLevel((prev) => Math.max(prev - 10, 50));
+                    }}
                     className="px-3 py-2 text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow"
                     title="Zoom Out TV Monitor"
                 >
                     <Icon icon="solar:minus-circle-bold" width="22" />
                 </button>
                 <button
-                    onClick={() => (window as any).electronAPI?.resetZoom()}
-                    className="px-3 py-2 text-sm font-black text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow mx-1"
+                    onClick={() => {
+                        (window as any).electronAPI?.resetZoom();
+                        setZoomLevel(100);
+                    }}
+                    className="px-3 py-2 text-sm font-black text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow mx-1 w-14"
                     title="Reset Zoom"
                 >
-                    100%
+                    {zoomLevel}%
                 </button>
                 <button
-                    onClick={() => (window as any).electronAPI?.zoomIn()}
+                    onClick={() => {
+                        (window as any).electronAPI?.zoomIn();
+                        setZoomLevel((prev) => Math.min(prev + 10, 300));
+                    }}
                     className="px-3 py-2 text-slate-700 hover:bg-white hover:text-emerald-700 rounded-lg transition-colors flex items-center justify-center shadow-sm hover:shadow"
                     title="Zoom In TV Monitor"
                 >
