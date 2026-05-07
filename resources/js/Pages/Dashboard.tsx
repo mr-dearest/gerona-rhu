@@ -1,4 +1,4 @@
-//resources/js/Pages/Dashboard.tsx
+//resources\js\Pages\Dashboard.tsx
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, usePage, router } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -84,6 +84,19 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
         });
     };
 
+    const handleExportDetailed = () => {
+        window.location.href = route("admin.reports.export");
+
+        toast.success("Downloading detailed tickets report...", {
+            icon: (
+                <Icon
+                    icon="solar:file-download-bold"
+                    className="text-blue-600 text-xl"
+                />
+            ),
+        });
+    };
+
     const hour = currentTime.getHours();
 
     let greeting = "Good Evening";
@@ -106,8 +119,8 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
         return (
             <AuthenticatedLayout>
                 <Head title={`Staff Dashboard - ${mainTitle}`} />
-                <div className="py-10 bg-slate-100 min-h-screen">
-                    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="py-10 bg-slate-100 min-h-screen flex flex-col">
+                    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
                         <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200 text-center p-10 relative">
                             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-emerald-600/10 blur-3xl rounded-full pointer-events-none"></div>
 
@@ -120,17 +133,17 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                             <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">
                                 {greeting}, {user.name}!
                             </h1>
-                            <p className="text-lg text-slate-500 font-bold mb-8 uppercase tracking-widest">
+                            <p className="text-lg text-slate-500 font-bold mb-10 uppercase tracking-widest">
                                 Assigned Desk:{" "}
                                 <span className="text-emerald-600">
                                     {user.department || "Unassigned"}
                                 </span>
                             </p>
 
-                            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">
                                 <Link
                                     href={route("queue.control")}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-black px-8 py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 uppercase tracking-widest"
+                                    className="w-full sm:w-auto flex-1 md:flex-none inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-black px-6 py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 uppercase tracking-widest"
                                 >
                                     <Icon
                                         icon="solar:play-circle-bold"
@@ -140,14 +153,25 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                                 </Link>
 
                                 <button
-                                    onClick={handleExportToday}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white border-2 border-indigo-100 hover:border-indigo-300 text-indigo-700 text-lg font-black px-8 py-4 rounded-2xl shadow-sm hover:shadow-md transition-all active:scale-95 uppercase tracking-widest cursor-pointer"
+                                    onClick={handleExportDetailed}
+                                    className="w-full sm:w-auto flex-1 md:flex-none inline-flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white text-lg font-black px-6 py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-95 uppercase tracking-widest cursor-pointer"
                                 >
                                     <Icon
-                                        icon="solar:document-bold"
+                                        icon="solar:document-text-bold"
                                         width="24"
                                     />
-                                    Export My Report
+                                    Detailed Report
+                                </button>
+
+                                <button
+                                    onClick={handleExportToday}
+                                    className="w-full sm:w-auto flex-1 md:flex-none inline-flex items-center justify-center gap-3 bg-white border-2 border-indigo-100 hover:border-indigo-300 text-indigo-700 text-lg font-black px-6 py-4 rounded-2xl shadow-sm hover:shadow-md transition-all active:scale-95 uppercase tracking-widest cursor-pointer"
+                                >
+                                    <Icon
+                                        icon="solar:chart-square-bold"
+                                        width="24"
+                                    />
+                                    Summary Report
                                 </button>
                             </div>
                         </div>
@@ -237,7 +261,7 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                         Quick Actions
                     </h3>
 
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
                         <Link
                             href={route("queue.control")}
                             className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1"
@@ -255,23 +279,26 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                         </Link>
 
                         <button
+                            onClick={handleExportDetailed}
+                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1 cursor-pointer"
+                        >
+                            <div className="p-3 rounded-full bg-blue-50 text-blue-700 group-hover:bg-blue-700 group-hover:text-white transition-colors">
+                                <Icon
+                                    icon="solar:document-text-bold"
+                                    width="26"
+                                />
+                            </div>
+
+                            <span className="font-semibold text-slate-700">
+                                Detailed Export
+                            </span>
+                        </button>
+
+                        <button
                             onClick={handleExportToday}
                             className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1 cursor-pointer"
                         >
                             <div className="p-3 rounded-full bg-indigo-50 text-indigo-700 group-hover:bg-indigo-700 group-hover:text-white transition-colors">
-                                <Icon icon="solar:document-bold" width="26" />
-                            </div>
-
-                            <span className="font-semibold text-slate-700">
-                                Export Summary of Today
-                            </span>
-                        </button>
-
-                        <Link
-                            href={route("admin.reports")}
-                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1"
-                        >
-                            <div className="p-3 rounded-full bg-blue-50 text-blue-700 group-hover:bg-blue-700 group-hover:text-white transition-colors">
                                 <Icon
                                     icon="solar:chart-square-bold"
                                     width="26"
@@ -279,7 +306,23 @@ export default function Dashboard({ queues, auth }: DashboardProps) {
                             </div>
 
                             <span className="font-semibold text-slate-700">
-                                Reports
+                                Summary Export
+                            </span>
+                        </button>
+
+                        <Link
+                            href={route("admin.reports")}
+                            className="group bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 flex flex-col items-center text-center gap-3 hover:-translate-y-1"
+                        >
+                            <div className="p-3 rounded-full bg-amber-50 text-amber-700 group-hover:bg-amber-700 group-hover:text-white transition-colors">
+                                <Icon
+                                    icon="solar:folder-open-bold"
+                                    width="26"
+                                />
+                            </div>
+
+                            <span className="font-semibold text-slate-700">
+                                View Reports
                             </span>
                         </Link>
 

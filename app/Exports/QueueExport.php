@@ -26,6 +26,7 @@ class QueueExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             'Ticket Number',
+            'Type',
             'Department/Service',
             'Status',
             'Date & Time Generated',
@@ -37,6 +38,7 @@ class QueueExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             $ticket->ticket_number,
+            strtoupper($ticket->type ?? 'REGULAR'),
             $ticket->service->name ?? 'Unknown',
             strtoupper($ticket->status),
             Carbon::parse($ticket->created_at)->timezone('Asia/Manila')->format('M d, Y, h:i A'),

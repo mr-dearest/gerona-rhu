@@ -1,5 +1,5 @@
 <?php
-//app\Models\QueueTicket.php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,8 +10,9 @@ class QueueTicket extends Model
     use HasFactory;
 
     protected $fillable = [
-        'ticket_number',
         'service_id',
+        'ticket_number',
+        'type',
         'status',
     ];
 

@@ -87,17 +87,22 @@ class AdminController extends Controller
 
         $service = ServiceSetting::where('name', $request->service_name)->firstOrFail();
 
+        $current = QueueTicket::where('service_id', $service->id)
+            ->where('status', 'called')
+            ->first();
+
+        if ($current) {
+            return back()->withErrors(['error' => 'Please complete or skip the current patient first.']);
+        }
+
         DB::transaction(function () use ($service, &$nextTicket) {
-            QueueTicket::where('service_id', $service->id)
-                ->where('status', 'called')
-                ->lockForUpdate()
-                ->update(['status' => 'completed']);
 
             $nextTicket = QueueTicket::where('service_id', $service->id)
                 ->whereDate('created_at', today())
                 ->where('status', 'waiting')
                 ->lockForUpdate()
-                ->oldest()
+                ->orderByRaw("CASE WHEN type = 'Priority' THEN 1 ELSE 2 END")
+                ->orderBy('created_at', 'asc')
                 ->first();
 
             if ($nextTicket) {
@@ -112,6 +117,37 @@ class AdminController extends Controller
         }
 
         return back()->with('success', "Next patient called.");
+    }
+
+    public function callSpecific(Request $request)
+    {
+        $request->validate(['id' => 'required|exists:queue_tickets,id']);
+
+        $ticket = QueueTicket::with('service')->findOrFail($request->id);
+        $user = $request->user();
+
+        if ($user->role !== 'admin' && $user->department !== $ticket->service->name) {
+            abort(403, 'Unauthorized action for this department.');
+        }
+
+        $current = QueueTicket::where('service_id', $ticket->service_id)
+            ->where('status', 'called')
+            ->first();
+
+        if ($current) {
+            return back()->withErrors(['error' => 'Please complete or skip the current patient first.']);
+        }
+
+        DB::transaction(function () use ($ticket) {
+            QueueTicket::where('id', $ticket->id)
+                ->lockForUpdate()
+                ->update(['status' => 'called', 'updated_at' => now()]);
+        });
+
+        \App\Events\QueueUpdated::dispatch();
+        \App\Models\AuditLog::record('CALLED PATIENT', "Called specific ticket {$ticket->ticket_number} for {$ticket->service->name}");
+
+        return back()->with('success', "Patient called.");
     }
 
     public function skip(Request $request)
@@ -188,18 +224,15 @@ class AdminController extends Controller
 
     public function resetAndExport()
     {
-        // Mark pending tickets as skipped
         QueueTicket::whereDate('created_at', today())
             ->whereNotIn('status', ['completed', 'skipped', 'reset'])
             ->update(['status' => 'skipped']);
 
-        // Fetch actual tickets for export (exclude hidden reset markers)
         $tickets = QueueTicket::with('service')
             ->whereDate('created_at', today())
             ->where('status', '!=', 'reset')
             ->get();
 
-        // Plant "reset" markers so numbering restarts
         $services = ServiceSetting::all();
         foreach ($services as $service) {
             QueueTicket::create([

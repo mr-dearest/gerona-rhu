@@ -43,7 +43,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/queue-control', [AdminController::class, 'queueControl'])->name('queue.control');
+
     Route::post('/queue/call-next', [AdminController::class, 'callNext'])->name('queue.callNext');
+
+    Route::post('/queue/call-specific', [AdminController::class, 'callSpecific'])->name('queue.callSpecific');
+
     Route::post('/queue/skip', [AdminController::class, 'skip'])->name('queue.skip');
     Route::post('/queue/recall', [AdminController::class, 'recall'])->name('queue.recall');
     Route::post('/queue/complete', [AdminController::class, 'complete'])->name('queue.complete');

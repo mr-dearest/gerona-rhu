@@ -1,4 +1,3 @@
-//resources\js\Pages\Kiosk\Index.tsx
 import React, { useState } from "react";
 import { Head } from "@inertiajs/react";
 import { Icon } from "@iconify/react";
@@ -14,23 +13,35 @@ interface KioskProps {
 
 export default function Kiosk({ services = [], system_settings }: KioskProps) {
     const [isProcessing, setIsProcessing] = useState(false);
+    const [selectingTypeFor, setSelectingTypeFor] = useState<number | null>(
+        null,
+    );
 
-    const handleQueueRequest = async (serviceId: number) => {
+    const handleQueueRequest = async (
+        serviceId: number,
+        type: "Regular" | "Priority",
+    ) => {
+        // 1. Double-click prevention mechanism
         if (isProcessing) return;
+
+        // 2. Lock the UI immediately
         setIsProcessing(true);
 
         try {
             const response = await axios.post("/api/queue/generate", {
                 service_id: serviceId,
+                type: type, // Pass the type to the backend
             });
 
             if (response.data.success) {
                 const ticket = response.data.ticket;
-
                 const targetService = services.find((s) => s.id === serviceId);
                 const deptName = targetService?.name || "Department";
                 const rhuName =
                     system_settings?.kiosk_title || "Gerona Rural Health Unit";
+
+                // Close the selection modal now that the request was successful
+                setSelectingTypeFor(null);
 
                 // @ts-ignore
                 if (window.electronAPI && window.electronAPI.printTicket) {
@@ -39,6 +50,7 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                         ticket_number: ticket.ticket_number,
                         department: deptName,
                         rhu_name: rhuName,
+                        type: type, // Pass the type to the electron printer
                     });
                 } else {
                     console.warn("Electron API not found. Running in browser?");
@@ -46,7 +58,10 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
             }
         } catch (error) {
             console.error("Failed to generate ticket", error);
+            // If it fails, close the modal so they can try again
+            setSelectingTypeFor(null);
         } finally {
+            // Keep the "Printing" state active for 2 seconds to allow the animation to play
             setTimeout(() => {
                 setIsProcessing(false);
             }, 2000);
@@ -86,7 +101,8 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 {services.map((service) => (
                     <button
                         key={service.id}
-                        onClick={() => handleQueueRequest(service.id)}
+                        // Open the selection modal instead of generating instantly
+                        onClick={() => setSelectingTypeFor(service.id)}
                         disabled={isProcessing}
                         className={`
                             relative flex flex-col items-center justify-center p-8 sm:p-10 rounded-3xl shadow-xl transition-transform duration-200
@@ -119,9 +135,68 @@ export default function Kiosk({ services = [], system_settings }: KioskProps) {
                 ⊂⁠(⁠≽^•⩊•^≼⁠)⁠つ
             </div>
 
+            {/* SELECTION MODAL: Priority vs Regular */}
+            <PortalModal
+                isOpen={selectingTypeFor !== null && !isProcessing}
+                onClose={() => setSelectingTypeFor(null)}
+                title="Select Ticket Type"
+                type="default"
+            >
+                <div className="flex flex-col gap-5 p-4 sm:p-6 pt-2">
+                    <button
+                        onClick={() =>
+                            selectingTypeFor &&
+                            handleQueueRequest(selectingTypeFor, "Regular")
+                        }
+                        disabled={isProcessing}
+                        className="w-full py-8 sm:py-10 rounded-[2rem] bg-slate-100 border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-slate-700 hover:text-blue-700 flex flex-col items-center justify-center gap-2 transition-all disabled:opacity-50 active:scale-95 shadow-sm"
+                    >
+                        <Icon
+                            icon="solar:user-bold-duotone"
+                            className="w-12 h-12 sm:w-16 sm:h-16 mb-2"
+                        />
+                        <span className="font-black text-3xl sm:text-4xl tracking-tight uppercase">
+                            REGULAR
+                        </span>
+                        <span className="font-bold text-sm sm:text-base uppercase tracking-widest opacity-60">
+                            Standard Queue
+                        </span>
+                    </button>
+
+                    <button
+                        onClick={() =>
+                            selectingTypeFor &&
+                            handleQueueRequest(selectingTypeFor, "Priority")
+                        }
+                        disabled={isProcessing}
+                        className="w-full py-8 sm:py-10 rounded-[2rem] bg-red-50 border-2 border-red-200 hover:border-red-500 hover:bg-red-100 text-red-700 flex flex-col items-center justify-center gap-2 transition-all disabled:opacity-50 active:scale-95 shadow-sm relative overflow-hidden"
+                    >
+                        <Icon
+                            icon="solar:wheelchair-bold-duotone"
+                            className="w-12 h-12 sm:w-16 sm:h-16 mb-2"
+                        />
+                        <span className="font-black text-3xl sm:text-4xl tracking-tight uppercase">
+                            PRIORITY
+                        </span>
+                        <span className="font-bold text-sm sm:text-base uppercase tracking-widest opacity-70">
+                            Senior Citizen / PWD / Pregnant
+                        </span>
+                    </button>
+
+                    <button
+                        onClick={() => setSelectingTypeFor(null)}
+                        disabled={isProcessing}
+                        className="mt-2 py-4 text-slate-400 font-bold uppercase tracking-widest hover:text-slate-600 disabled:opacity-50"
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </PortalModal>
+
+            {/* PRINTING ANIMATION MODAL */}
             <PortalModal
                 isOpen={isProcessing}
-                onClose={() => {}}
+                onClose={() => {}} // Empty function prevents closing while loading
                 title=""
                 type="default"
             >

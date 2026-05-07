@@ -1,16 +1,17 @@
-//resources\js\store\useMonitorStore.ts
 import { create } from "zustand";
 import axios from "axios";
 import { SystemSetting } from "@/types";
 
+// Update the interface to match the new backend data structure
 export interface MonitorServiceData {
     id: number;
     service_name: string;
     color_theme: string;
     icon_string: string;
     current_ticket: string;
+    current_type: "Priority" | "Regular" | null; // <-- ADDED THIS
     last_updated: number | null;
-    next_tickets: string[];
+    next_tickets: { number: string; type: "Priority" | "Regular" }[]; // <-- UPDATED THIS to be an object instead of a string
 }
 
 interface MonitorStore {

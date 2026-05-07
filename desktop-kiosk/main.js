@@ -1,4 +1,4 @@
-// desktop-kiosk/main.js
+//desktop-kiosk\main.js
 const { app, BrowserWindow, ipcMain, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -142,6 +142,11 @@ ipcMain.on("print-ticket", (event, ticketData) => {
         printWindow = new BrowserWindow({ show: false });
     }
 
+    const typeBadge =
+        ticketData.type === "Priority"
+            ? `<div style="font-size: 16px; font-weight: 900; border: 2px solid #000; display: inline-block; padding: 2px 8px; margin-bottom: 5px;">PRIORITY</div>`
+            : `<div style="font-size: 12px; font-weight: bold; margin-bottom: 5px;">REGULAR</div>`;
+
     const receiptHTML = `
     <html>
       <head>
@@ -169,7 +174,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
             font-size: 13px;
             font-weight: bold;
             text-transform: uppercase;
-            margin-bottom: 0px;
+            margin-bottom: 5px;
           }
           .ticket {
             font-size: 40px;
@@ -180,6 +185,7 @@ ipcMain.on("print-ticket", (event, ticketData) => {
           .footer {
             border-top: 1px solid #000;
             padding-top: 2px;
+            margin-top: 5px;
           }
           .date-row {
             display: flex;
@@ -218,6 +224,8 @@ ipcMain.on("print-ticket", (event, ticketData) => {
       <body>
         <div class="header">${ticketData.rhu_name || "GERONA QUEUE SYSTEM"}</div>
         <div class="dept">${ticketData.department || ""}</div>
+
+        ${typeBadge}
 
         <div class="ticket">${ticketData.ticket_number}</div>
 
